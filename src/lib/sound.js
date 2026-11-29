@@ -59,3 +59,26 @@ export function playCourtAssignedAnnouncement(courtNumber, playerNames) {
   playCourtAssignedChime()
   setTimeout(() => announceCourtEntry(courtNumber, playerNames), CHIME_DURATION_MS)
 }
+
+/** Browsers keep audio and speech locked until the user interacts with the page.
+ *  A device that only *receives* court assignments from another admin device
+ *  (e.g. a laptop left on the PA speaker) may never get a click otherwise —
+ *  so unlock both on the first tap/click/keypress anywhere on the page. */
+export function unlockAudioOnFirstInteraction() {
+  const unlock = () => {
+    try {
+      getContext()
+      if (window.speechSynthesis) {
+        const silent = new SpeechSynthesisUtterance('')
+        silent.volume = 0
+        window.speechSynthesis.speak(silent)
+      }
+    } catch {
+      // Audio unavailable — nothing to unlock.
+    }
+    window.removeEventListener('pointerdown', unlock)
+    window.removeEventListener('keydown', unlock)
+  }
+  window.addEventListener('pointerdown', unlock)
+  window.addEventListener('keydown', unlock)
+}

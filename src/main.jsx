@@ -8,6 +8,7 @@ import App from './App.jsx'
 import { DisplayView } from './components/display/DisplayView.jsx'
 import { useAppStore } from './store/useAppStore.js'
 import { db, LIVE_STATE_PATH } from './lib/firebase.js'
+import { playCourtAssignedAnnouncement, unlockAudioOnFirstInteraction } from './lib/sound.js'
 
 // The display view runs in its own browser tab/window (e.g. dragged to a second
 // monitor), so it needs to pick up state changes made from the admin tab instead
@@ -61,6 +62,36 @@ if (isDisplay) {
   let pushTimer = null
   let hasReceivedSnapshot = false
 
+  // Court-assignment sound for changes made on ANOTHER admin device (e.g. 게임 종료
+  // pressed on a phone auto-fills a court — the laptop on the speaker should
+  // announce it too). The device that made the change already played it locally
+  // inside the store action; by the time its own write echoes back here its local
+  // state already holds that game, so it isn't announced twice. Every game id
+  // this device has ever seen on a court is remembered, so a last-write-wins
+  // flip-flop between devices can't re-announce the same game.
+  const seenCourtGameIds = new Set()
+  const rememberCourtGames = (courts) => {
+    for (const c of courts ?? []) if (c?.currentGameId) seenCourtGameIds.add(c.currentGameId)
+  }
+  rememberCourtGames(useAppStore.getState().courts)
+  unlockAudioOnFirstInteraction()
+
+  const announceRemoteAssignments = (data) => {
+    const { soundEnabled } = useAppStore.getState()
+    const players = data.players ?? []
+    for (const court of data.courts ?? []) {
+      const gameId = court?.currentGameId
+      if (!gameId || court.status !== 'in-use' || seenCourtGameIds.has(gameId)) continue
+      seenCourtGameIds.add(gameId)
+      const game = data.gamesById?.[gameId]
+      if (!soundEnabled || !game) continue
+      const names = [...(game.teamA ?? []), ...(game.teamB ?? [])]
+        .map((pid) => players.find((p) => p.id === pid)?.name)
+        .filter(Boolean)
+      playCourtAssignedAnnouncement(court.number, names)
+    }
+  }
+
   useAppStore.subscribe((state) => {
     if (applyingRemote) return
     clearTimeout(pushTimer)
@@ -72,6 +103,11 @@ if (isDisplay) {
     (snapshot) => {
       const data = snapshot.val()
       if (data) {
+        // First snapshot after opening the page: games already on court were
+        // assigned before we got here — just remember them, don't announce.
+        rememberCourtGames(useAppStore.getState().courts)
+        if (hasReceivedSnapshot) announceRemoteAssignments(data)
+        else rememberCourtGames(data.courts)
         applyingRemote = true
         applyLiveState(data)
         applyingRemote = false
