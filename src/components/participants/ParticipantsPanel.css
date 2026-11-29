@@ -77,3 +77,24 @@
   font-size: 13px;
   grid-column: 1 / -1;
 }
+
+/* Phone: the roster used to be a tall vertical grid that pushed the manual
+   builder below the fold. Cap it to 2 rows and flow extra participants into
+   new columns to the right, scrolled horizontally, so the builder stays on
+   screen. Order still reads top-to-bottom, then the next column. */
+@media (max-width: 640px) {
+  .participants-list {
+    grid-template-columns: none;
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: 132px;
+    overflow-x: auto;
+    padding-bottom: var(--space-1);
+    overscroll-behavior-x: contain;
+  }
+
+  .participants-list .empty-hint {
+    grid-column: auto;
+    grid-row: 1 / -1;
+  }
+}

@@ -198,7 +198,30 @@
   }
 
   .display-court-empty {
-    height: 64px;
+    height: auto;
+    flex: 1;
     font-size: 12px;
+    border-width: 1px;
+  }
+
+  /* Card padding is only 8px here — inset the "n코트" header a bit more so
+     the title doesn't hug the card's corner. */
+  .display-court-header {
+    padding: 4px 4px 0;
+  }
+
+  /* Card height comes from the row size set in DisplayView.css (2 rows fill
+     the half-screen courts pane) — let the player grid / empty box fill it. */
+  .display-court-card {
+    min-height: 0;
+  }
+
+  .display-court-grid {
+    flex: 1;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .display-court-player {
+    justify-content: center;
   }
 }

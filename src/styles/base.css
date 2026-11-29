@@ -63,3 +63,11 @@ select {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Phone: horizontal strips (court row, participant roster) are swiped, not
+   dragged by the bar — a thin 4px indicator is enough and looks less heavy. */
+@media (max-width: 640px) {
+  ::-webkit-scrollbar {
+    height: 4px;
+  }
+}

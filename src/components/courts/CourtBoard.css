@@ -46,3 +46,43 @@
     opacity: 0;
   }
 }
+
+.court-board-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 0 0 var(--space-2);
+  cursor: pointer;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.court-board-toggle-title {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.court-board-toggle-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.court-board-toggle-chevron {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+@media (max-width: 640px) {
+  .court-board {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .court-board.is-collapsed .court-board-toggle {
+    padding-bottom: 0;
+  }
+}

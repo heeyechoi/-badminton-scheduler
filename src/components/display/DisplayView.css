@@ -92,7 +92,7 @@
   .display-header {
     height: auto;
     flex-wrap: wrap;
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-5) var(--space-4);
     gap: var(--space-2);
   }
 
@@ -170,6 +170,34 @@
     grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
     padding: var(--space-3);
+  }
+
+  /* Phone: lock the page to the viewport so courts always occupy the top half
+     of the screen and the queue fills the rest — each pane scrolls on its own,
+     so the queue never gets pushed off-screen by a long court list. */
+  .display-shell {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .display-main {
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Exactly two card rows fit the 50dvh pane (minus the 1px bottom border,
+     2×12px padding and one 8px gap), so 4 courts fill it with no scroll; a 5th+ court adds a row of
+     the same height and the pane scrolls. */
+  .display-courts {
+    flex: 0 0 50dvh;
+    overflow-y: auto;
+    grid-auto-rows: calc((50dvh - 1px - 2 * var(--space-3) - var(--space-2)) / 2);
+  }
+
+  .display-queue {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
 }
 

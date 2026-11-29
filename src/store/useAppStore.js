@@ -235,9 +235,23 @@ export const useAppStore = create(
       // seats — it can never take a court until the remaining seats are filled
       // in later (drag a roster player into the empty slot).
       registerBuilderGame: () => {
-        const { builderSelection, builderType } = get()
+        const { builderSelection, builderType, players, queueOrder, gamesById } = get()
         const playerIds = builderSelection.filter(Boolean)
         if (playerIds.length < 2) return
+        // Selection can go stale: someone picked into the builder may since have been
+        // queued via a recommendation or set to rest. Registering anyway would put
+        // them in two queued games at once — drop them from the builder instead.
+        const reserved = reservedPlayerIds(queueOrder, gamesById)
+        const stale = playerIds.filter(
+          (id) => reserved.has(id) || players.find((p) => p.id === id)?.status === '휴식중',
+        )
+        if (stale.length) {
+          set({
+            builderSelection: builderSelection.map((id) => (stale.includes(id) ? null : id)),
+            toast: '이미 대기열에 있거나 휴식중인 선수를 제외했어요. 다시 확인 후 등록해주세요',
+          })
+          return
+        }
         get()._createGameFromPlayerIds(playerIds, builderType)
         set({ builderSelection: [null, null, null, null] })
       },
@@ -257,8 +271,16 @@ export const useAppStore = create(
       clearRejectedSignatures: () => set({ rejectedSignatures: {} }),
 
       _createGameFromPlayerIds: (playerIds, type) => {
-        const { players, courts } = get()
+        const { players, courts, queueOrder, gamesById } = get()
         const selected = playerIds.map((id) => players.find((p) => p.id === id))
+        // Last-line guard for every creation path (builder, recommendation): never
+        // book anyone already queued, resting, missing, or listed twice.
+        const reserved = reservedPlayerIds(queueOrder, gamesById)
+        if (
+          selected.some((p) => !p || p.status === '휴식중' || reserved.has(p.id)) ||
+          new Set(playerIds).size !== playerIds.length
+        )
+          return
         const game = buildGame(selected, type)
 
         // A player who is already mid-game or resting can still be pre-booked into a
@@ -572,7 +594,12 @@ export const useAppStore = create(
           gamesById: { ...state.gamesById, [gameId]: updatedGame },
           players: state.players.map((p) => {
             if (p.id === playerId) return { ...p, status: game.status === 'active' ? '게임중' : p.status }
-            if (p.id === outgoingId) return { ...p, status: p.status === '게임중' ? '대기중' : p.status }
+            // Only an active game's outgoing player is actually leaving a court. Swapping
+            // someone out of a *queued* game must not touch their status — if they're
+            // pre-booked while still playing on another court, resetting them to 대기중
+            // would let them be put on a second court while still mid-game.
+            if (p.id === outgoingId && game.status === 'active')
+              return { ...p, status: p.status === '게임중' ? '대기중' : p.status }
             return p
           }),
           toast,
