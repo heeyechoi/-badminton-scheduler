@@ -3,6 +3,7 @@ import { Badge } from '../common/Badge'
 import { useNow } from '../../hooks/useElapsedTimer'
 import { formatElapsed } from '../../lib/time'
 import { useAppStore } from '../../store/useAppStore'
+import { replayCourtAnnouncement } from '../../lib/sound'
 import './CourtCard.css'
 
 const RECENTLY_FILLED_MS = 20000
@@ -26,6 +27,13 @@ export function CourtCard({ court, game, playersById }) {
     }
   }
 
+  const handleAnnounce = () => {
+    const names = [...game.teamA, ...game.teamB]
+      .map((id) => playersById.get(id)?.name)
+      .filter(Boolean)
+    replayCourtAnnouncement(court.number, names)
+  }
+
   const slots = game
     ? [
         { teamKey: 'teamA', index: 0, id: game.teamA[0] },
@@ -47,7 +55,20 @@ export function CourtCard({ court, game, playersById }) {
       } ${isOvertime ? 'court-card-overtime' : ''}`}
     >
       <div className="court-card-header">
-        <span className="court-card-title">{court.number}코트</span>
+        <div className="court-card-title-group">
+          <span className="court-card-title">{court.number}코트</span>
+          {isActive && (
+            <button
+              type="button"
+              className="court-announce-btn"
+              onClick={handleAnnounce}
+              title="이 코트 선수 이름 읽어주기"
+              aria-label={`${court.number}코트 선수 이름 읽어주기`}
+            >
+              🔊
+            </button>
+          )}
+        </div>
         {isActive && (
           <div className="court-card-meta">
             {isRecentlyFilled && <Badge tone="lime">새 배정</Badge>}

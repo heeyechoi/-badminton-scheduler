@@ -12,6 +12,7 @@ import './GameLogModal.css'
 export function GameLogModal({ onClose }) {
   const players = useAppStore((s) => s.players)
   const gamesById = useAppStore((s) => s.gamesById)
+  const deleteCompletedGame = useAppStore((s) => s.deleteCompletedGame)
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState(null)
 
@@ -33,6 +34,13 @@ export function GameLogModal({ onClose }) {
     () => gameLog(gamesById, byId, selected?.id),
     [selected, gamesById, byId],
   )
+
+  const handleDelete = (game, gamePlayers) => {
+    const names = gamePlayers.map((p) => p.name).join(', ')
+    if (window.confirm(`이 게임 기록을 삭제할까요?\n${names}\n\n4명의 게임 수와 기록에서도 빠집니다.`)) {
+      deleteCompletedGame(game.id)
+    }
+  }
 
   const sameGenderType = selected?.gender === '남' ? '남복' : '여복'
   const sameGenderLabel = selected?.gender === '남' ? '남' : '여'
@@ -107,6 +115,15 @@ export function GameLogModal({ onClose }) {
                   <span className="gamelog-entry-time">
                     {formatClockTime(timestamp, { withSeconds: false })}
                   </span>
+                  {game.status === 'completed' && (
+                    <button
+                      type="button"
+                      className="gamelog-delete-btn"
+                      onClick={() => handleDelete(game, gamePlayers)}
+                    >
+                      삭제
+                    </button>
+                  )}
                 </div>
                 <div className="gamelog-entry-grid">
                   {gamePlayers.map((p) => (

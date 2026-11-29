@@ -388,6 +388,47 @@ export const useAppStore = create(
         get()._fillAllEmptyCourts()
       },
 
+      // For a game that was ended by mistake (e.g. 게임 종료 pressed on the wrong
+      // court): removes a *completed* game from the log and rolls back everything
+      // endGame added for it — game count, type/classification tallies and pair
+      // history. Active games go through cancelGame on the court instead.
+      deleteCompletedGame: (gameId) => {
+        const { gamesById } = get()
+        const game = gamesById[gameId]
+        if (!game || game.status !== 'completed') return
+        const playerIds = gamePlayerIds(game)
+        const { [gameId]: _removed, ...remainingGames } = gamesById
+        const remainingCompleted = Object.values(remainingGames).filter((g) => g.status === 'completed')
+
+        set((state) => ({
+          gamesById: remainingGames,
+          players: state.players.map((p) => {
+            if (!playerIds.includes(p.id)) return p
+            const gamesByType = { 혼복: 0, 남복: 0, 여복: 0, 즐겜: 0, ...p.gamesByType }
+            gamesByType[game.type] = Math.max(0, (gamesByType[game.type] ?? 0) - 1)
+            const pairHistory = { ...p.pairHistory }
+            for (const otherId of playerIds) {
+              if (otherId === p.id || pairHistory[otherId] == null) continue
+              pairHistory[otherId] -= 1
+              if (pairHistory[otherId] <= 0) delete pairHistory[otherId]
+            }
+            const ends = remainingCompleted
+              .filter((g) => gamePlayerIds(g).includes(p.id) && g.endedAt)
+              .map((g) => g.endedAt)
+            return {
+              ...p,
+              totalGames: Math.max(0, p.totalGames - 1),
+              casualGames: Math.max(0, p.casualGames - (game.classification === '즐겜' ? 1 : 0)),
+              intenseGames: Math.max(0, p.intenseGames - (game.classification === '빡겜' ? 1 : 0)),
+              gamesByType,
+              pairHistory,
+              lastGameEndedAt: ends.length ? Math.max(...ends) : null,
+            }
+          }),
+          toast: '게임 기록을 삭제했어요',
+        }))
+      },
+
       // Readiness can change without freeing the specific court an operator is
       // watching (e.g. ending game A frees a player pre-booked for a queue entry
       // that's actually destined for court B, which has been sitting empty) — so

@@ -82,3 +82,15 @@ export function unlockAudioOnFirstInteraction() {
   window.addEventListener('pointerdown', unlock)
   window.addEventListener('keydown', unlock)
 }
+
+/** Manual "읽어주기" for one court — the operator explicitly asked for it, so it
+ *  ignores the 🔊/🔇 auto-announce setting. Any announcement still being spoken
+ *  is cut off first so repeated taps don't stack up a long backlog. */
+export function replayCourtAnnouncement(courtNumber, playerNames) {
+  try {
+    window.speechSynthesis?.cancel()
+  } catch {
+    // Speech synthesis unavailable — the chime below still plays.
+  }
+  playCourtAssignedAnnouncement(courtNumber, playerNames)
+}

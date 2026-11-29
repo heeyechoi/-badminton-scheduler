@@ -46,6 +46,27 @@
   font-weight: 700;
 }
 
+.court-card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Per-court "읽어주기": re-announces who's on this court on demand. */
+.court-announce-btn {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  line-height: 1;
+  padding: 3px 7px;
+  cursor: pointer;
+}
+
+.court-announce-btn:hover {
+  background: var(--color-surface-sunken);
+}
+
 .court-card-meta {
   display: flex;
   align-items: center;
