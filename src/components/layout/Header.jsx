@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAppStore } from '../../store/useAppStore'
 import { useNow } from '../../hooks/useElapsedTimer'
 import { formatCountdownKorean, formatClockTime } from '../../lib/time'
@@ -6,6 +6,8 @@ import { SettingsModal } from './SettingsModal'
 import { AnnouncementModal } from './AnnouncementModal'
 import { GameLogModal } from '../gamelog/GameLogModal'
 import { HelpModal } from './HelpModal'
+import { RequestInboxModal } from './RequestInboxModal'
+import { currentRequests } from '../../lib/gameRequests'
 import './Header.css'
 
 export function Header() {
@@ -17,6 +19,20 @@ export function Header() {
   const [gameLogOpen, setGameLogOpen] = useState(false)
   const [announcementOpen, setAnnouncementOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [inboxOpen, setInboxOpen] = useState(false)
+  const gameRequests = useAppStore((s) => s.gameRequests)
+  const requests = currentRequests(gameRequests, session.startedAt)
+
+  // Toast when a request arrives while this admin screen is open (not for the
+  // ones already waiting when the page loaded).
+  const seenRequestKeys = useRef(null)
+  useEffect(() => {
+    const keys = requests.map((r) => `${r.fromId}:${r.createdAt}`)
+    if (seenRequestKeys.current && keys.some((k) => !seenRequestKeys.current.has(k))) {
+      useAppStore.setState({ toast: '새 게임 요청이 왔어요 (📥 요청함)' })
+    }
+    seenRequestKeys.current = new Set(keys)
+  }, [requests])
   const [copiedKind, setCopiedKind] = useState(null) // 'admin' | 'viewer' | null
   const now = useNow()
 
@@ -105,6 +121,16 @@ export function Header() {
         </button>
         <button
           type="button"
+          className="settings-btn inbox-btn"
+          onClick={() => setInboxOpen(true)}
+          aria-label={`게임 요청함${requests.length ? ` (${requests.length}건)` : ''}`}
+          title="게임 요청함"
+        >
+          📥
+          {requests.length > 0 && <span className="inbox-badge">{requests.length}</span>}
+        </button>
+        <button
+          type="button"
           className={`settings-btn ${announcement ? 'has-announcement' : ''}`}
           onClick={() => setAnnouncementOpen(true)}
           aria-label="공지사항"
@@ -134,6 +160,7 @@ export function Header() {
       {gameLogOpen && <GameLogModal onClose={() => setGameLogOpen(false)} />}
       {announcementOpen && <AnnouncementModal onClose={() => setAnnouncementOpen(false)} />}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      {inboxOpen && <RequestInboxModal requests={requests} onClose={() => setInboxOpen(false)} />}
     </header>
   )
 }

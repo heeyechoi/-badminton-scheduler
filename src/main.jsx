@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ref, onValue, set } from 'firebase/database'
+import { ref, onValue, update } from 'firebase/database'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/forms.css'
@@ -28,11 +28,15 @@ const applyLiveState = (data) =>
   useAppStore.setState({
     ...data,
     queueOrder: data.queueOrder ?? [],
+    // Same omission problem: once the last request is removed the key vanishes
+    // from the snapshot, so reset it explicitly or a stale request would linger.
+    gameRequests: data.gameRequests ?? {},
   })
 
 if (isDisplay) {
-  // Viewers never write — they just mirror whatever the admin last pushed,
-  // regardless of what device or browser they're on.
+  // Viewers only mirror whatever the admin last pushed, regardless of device —
+  // their one write is a game request under liveState/gameRequests (see
+  // lib/gameRequests.js), never the board itself.
   onValue(
     liveStateRef,
     (snapshot) => {
@@ -46,8 +50,10 @@ if (isDisplay) {
   // same admin link can be opened from multiple devices at once and they all
   // converge on the same board (last write still wins on true simultaneous
   // edits — there's no merge/lock, just push-and-pull through one path).
+  // update(), not set(): only these keys are replaced, so participant-written
+  // children of liveState (gameRequests) survive every admin push.
   const pushState = (state) =>
-    set(liveStateRef, {
+    update(liveStateRef, {
       session: state.session,
       players: state.players,
       courts: state.courts,

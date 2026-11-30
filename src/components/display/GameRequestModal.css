@@ -1,0 +1,110 @@
+.gr-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.gr-step {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.gr-hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+
+.gr-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.gr-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.gr-chip {
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--color-text);
+}
+
+.gr-chip.gender-male {
+  background: var(--color-male-bg);
+}
+
+.gr-chip.gender-female {
+  background: var(--color-female-bg);
+}
+
+.gr-chip.is-selected {
+  border-color: var(--color-primary);
+}
+
+.gr-chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.gr-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-tertiary);
+}
+
+.gr-me,
+.gr-pending {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 14px;
+}
+
+.gr-pending {
+  font-size: 13px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.gr-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gr-done {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.gr-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+.gr-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

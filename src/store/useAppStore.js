@@ -81,6 +81,9 @@ export const useAppStore = create(
       rejectedSignatures: {},
       toast: null,
       soundEnabled: true,
+      // Mirrored from liveState/gameRequests (written by participants, see
+      // lib/gameRequests.js). Never persisted or pushed by admins.
+      gameRequests: {},
       setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
       // Shown as a banner at the top of the participant/preview screen — synced
       // to viewers the same way courts/queue are (see main.jsx's push list).
@@ -231,6 +234,28 @@ export const useAppStore = create(
         }),
 
       resetBuilder: () => set({ builderSelection: [null, null, null, null], builderType: '혼복' }),
+
+      // Accepting a participant's game request: replaces the manual builder with
+      // the requested players. Anyone who can't be picked right now (resting, or
+      // already in a queued game) is left out — returns their names so the caller
+      // can tell the operator.
+      loadBuilderFromRequest: (playerIds) => {
+        const { players, queueOrder, gamesById } = get()
+        const reserved = reservedPlayerIds(queueOrder, gamesById)
+        const excluded = []
+        const picked = []
+        for (const id of [...new Set(playerIds)]) {
+          const p = players.find((x) => x.id === id)
+          if (!p) continue
+          if (p.status === '휴식중' || reserved.has(id) || picked.length >= 4) excluded.push(p.name)
+          else picked.push(p)
+        }
+        set({
+          builderSelection: [0, 1, 2, 3].map((i) => picked[i]?.id ?? null),
+          builderType: deriveManualGameType(picked),
+        })
+        return excluded
+      },
 
       clearToast: () => set({ toast: null }),
 

@@ -60,7 +60,7 @@ export function ParticipantCard({ player, selected, dimmed, reserved, liveGame, 
         <span className="participant-card-skill">{skillCode(player.skill)}</span>
         {isMobile && <span className="participant-card-games">{displayedGames}게임</span>}
       </div>
-      <div className="participant-card-sub">{player.affiliation || '소속 없음'}</div>
+      <div className="participant-card-sub">{player.affiliation || '-'}</div>
       {(!isMobile || player.status !== '대기중' || reserved) && (
         <div className="participant-card-footer">
           {!isMobile && <span className="participant-card-games">{displayedGames}게임</span>}

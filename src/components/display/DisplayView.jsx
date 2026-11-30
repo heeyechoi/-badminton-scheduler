@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { useAppStore } from '../../store/useAppStore'
 import { useNow } from '../../hooks/useElapsedTimer'
 import { formatCountdownKorean, formatClockTime } from '../../lib/time'
 import { queueGames, playersById as buildPlayersById } from '../../store/selectors'
 import { DisplayCourtCard } from './DisplayCourtCard'
 import { DisplayQueueItem } from './DisplayQueueItem'
+import { GameRequestModal } from './GameRequestModal'
 import './DisplayView.css'
 
 export function DisplayView() {
@@ -14,6 +16,7 @@ export function DisplayView() {
   const players = useAppStore((s) => s.players)
   const announcement = useAppStore((s) => s.announcement)
   const now = useNow()
+  const [requestOpen, setRequestOpen] = useState(false)
 
   const map = buildPlayersById(players)
   const games = queueGames(queueOrder, gamesById)
@@ -37,7 +40,12 @@ export function DisplayView() {
   return (
     <div className="display-shell">
       <header className="display-header">
-        <div className="display-header-title">🏸 {session.name || '배드민턴 게임 스케줄러'}</div>
+        <div className="display-header-title">
+          🏸 {session.name || '배드민턴 게임 스케줄러'}
+          <button type="button" className="display-request-btn" onClick={() => setRequestOpen(true)}>
+            🙋 게임 요청
+          </button>
+        </div>
         <div className="display-header-timer">
           <span className="display-header-current">현재 {formatClockTime(now, { withSeconds: false })}</span>
           <span className="display-header-sep display-header-current">·</span>
@@ -56,6 +64,7 @@ export function DisplayView() {
       </header>
 
       {announcementBanner}
+      {requestOpen && <GameRequestModal onClose={() => setRequestOpen(false)} />}
 
       <div className="display-main">
         <div className="display-courts">

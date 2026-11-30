@@ -102,6 +102,8 @@ React + Vite + Zustand 기반 배드민턴 클럽 코트/게임 스케줄러. �
 
 - **사용방법 팝업** (2026-11-30): 관리자 헤더 타이틀 옆 ⓘ(`help-btn`) → `HelpModal.jsx`(정적 안내, 5개 섹션). **기능 동작을 바꾸면 이 안내 문구도 같이 고칠 것.**
 
+- **게임 요청** (2026-11-30): 참여자 화면 헤더 "🙋 게임 요청" → `GameRequestModal`(내 이름 고르기, 이 기기 localStorage `badminton-my-player-id`에 기억 → 같이 하고 싶은 사람 최대 3명 → 보내기). 요청은 `liveState/gameRequests/{요청자id}`에 `{fromId, withIds, sessionStartedAt, createdAt}`로 저장(같은 사람이 다시 보내면 덮어씀). DB 규칙상 `liveState` 아래만 쓸 수 있어서 이 위치를 씀. **그래서 관리자 push를 `set()` → `update()`로 바꿈** — 관리자는 자기 키(session/players/courts/gamesById/queueOrder/announcement)만 갱신하고 gameRequests는 건드리지 않음. 다시 `set()`으로 되돌리면 요청이 매 push마다 지워지니 주의. `applyLiveState`는 `gameRequests: data.gameRequests ?? {}`로 빈 값을 명시적으로 복원(마지막 요청이 지워지면 키 자체가 사라지므로). 관리자 헤더 📥(대기 건수 빨간 배지, 새 요청 오면 토스트) → `RequestInboxModal`에서 수락(`loadBuilderFromRequest` → 수동매칭 4칸을 요청 선수로 교체, 휴식중·대기열 예약자는 빼고 토스트로 알림, 요청 삭제) / 거절(요청 삭제). `sessionStartedAt`이 현재 세션과 다른 요청은 무시. 테스트는 Playwright에서 `.vite/deps/firebase_*.js`를 localStorage+BroadcastChannel 기반 가짜 Firebase로 바꿔서 관리자/참여자 두 페이지로 검증함.
+
 ## Firebase 연동 관련 주의사항
 
 - `src/lib/firebase.js`에 `firebaseConfig`(apiKey 포함)가 커밋되어 있음 — Firebase apiKey는 비밀값이 아니고, 실제 접근 제어는 Realtime Database 규칙(Console → 데이터베이스 및 스토리지 → 규칙)으로 함. 현재 규칙은 `liveState` 경로만 read/write 모두 공개, 나머지는 차단.
