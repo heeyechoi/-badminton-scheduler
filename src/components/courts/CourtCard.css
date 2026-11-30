@@ -148,3 +148,50 @@
   background: var(--color-primary-bg);
   color: var(--color-primary-strong);
 }
+
+/* Whole-court drag (header + players move together; the footer buttons stay
+   plain clicks). */
+.court-card-drag-area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.court-card-drag-area.is-draggable {
+  cursor: grab;
+}
+
+/* Touch: grabbing the player area starts the drag (as the old per-player cards
+   did); the header is left alone so a swipe there still scrolls the court row
+   sideways on a phone. */
+.court-card-drag-area.is-draggable .court-card-grid {
+  touch-action: none;
+}
+
+.court-card-dragging {
+  opacity: 0.4;
+}
+
+.court-card-drop-target {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-bg);
+}
+
+/* What follows the pointer while a court is being dragged (App.jsx). */
+.court-drag-overlay {
+  background: var(--color-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md, 0 8px 24px rgba(0, 0, 0, 0.15));
+  padding: var(--space-2) var(--space-3);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: grabbing;
+}
+
+.court-drag-overlay span {
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  margin-left: 6px;
+}

@@ -3,7 +3,7 @@ import { Modal } from '../common/Modal'
 import { Button } from '../common/Button'
 import { useAppStore } from '../../store/useAppStore'
 import { genderColorClass } from '../../lib/genderColor'
-import { sendGameRequest, removeGameRequest } from '../../lib/gameRequests'
+import { sendGameRequest, resolveGameRequest } from '../../lib/gameRequests'
 import './GameRequestModal.css'
 
 const MY_ID_KEY = 'badminton-my-player-id'
@@ -99,7 +99,7 @@ export function GameRequestModal({ onClose }) {
 
   const withdraw = async () => {
     try {
-      await removeGameRequest(me.id)
+      await resolveGameRequest(pending, '취소')
       setSent(false)
     } catch {
       setError('요청을 취소하지 못했어요.')

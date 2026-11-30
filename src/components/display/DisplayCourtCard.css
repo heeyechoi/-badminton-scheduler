@@ -219,9 +219,36 @@
   .display-court-grid {
     flex: 1;
     grid-template-rows: 1fr 1fr;
+    row-gap: var(--space-2);
   }
 
+  /* Name and level·games on one line ("김동현 C 1") so each seat is a short
+     single row instead of two stacked lines. */
   .display-court-player {
-    justify-content: center;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px 5px;
+    min-width: 0;
+  }
+
+  /* Narrow seat: a long name gets "…" rather than pushing level·games onto a
+     second line. */
+  .display-court-player-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .display-court-player-skill {
+    flex-shrink: 0;
+    gap: 3px;
+  }
+
+  .display-court-player-skill .skill-game-count-games {
+    margin-left: 0;
   }
 }

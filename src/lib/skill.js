@@ -1,11 +1,11 @@
-import { SKILL_ORDER, skillIndex } from '../data/skillLevels'
+import { SKILL_ORDER, skillIndex, isEliteSkill, PRO_SKILL } from '../data/skillLevels'
 
-const BAND_SPLIT = 5 // idx < 5 (자강,A,B,C,D) = competitive band, idx >= 5 (E,F) = beginner band
+const BAND_SPLIT = skillIndex('E') // below E (선수,자강,A..D) = competitive band, E and below = beginner band
 
 // Quality-scoring positions (distinct from plain ladder order): 자강 is much
 // stronger than A specifically, not just "one tier up" like every other step,
 // so its gap to A is widened while A→B→C→D→E→F stay evenly spaced.
-const SKILL_POSITION = { 자강: 0, A: 2, B: 3, C: 4, D: 5, E: 6, F: 7, 비동호인: 8 }
+const SKILL_POSITION = { 선수: 0, 자강: 0, A: 2, B: 3, C: 4, D: 5, E: 6, F: 7, 비동호인: 8 }
 // At the same nominal label, men skew stronger than women (e.g. 남D ≈ 여C) —
 // 자강 is exempt since it already denotes an exceptional tier for either gender.
 const FEMALE_SKILL_PENALTY = 1
@@ -17,9 +17,9 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value))
 }
 
-function effectivePosition(player) {
+export function effectivePosition(player) {
   const base = SKILL_POSITION[player.skill]
-  if (player.skill === '자강') return base
+  if (isEliteSkill(player.skill)) return base
   return player.gender === '여' ? base + FEMALE_SKILL_PENALTY : base
 }
 
@@ -38,7 +38,12 @@ function pairwiseMaxDist(positions) {
  * and produces a 0..1 quality score for that composition.
  * @param {{gender: string, skill: string}[]} players
  */
-export function classifyAndScoreSkill(players) {
+export function classifyAndScoreSkill(allPlayers) {
+  // A 선수 is there to rally with members for fun, not as a level peer — judge
+  // the game's balance/classification by the members alone (team split still
+  // pairs the 선수 with the weakest player, see balancedTeamSplit).
+  const members = allPlayers.filter((p) => p.skill !== PRO_SKILL)
+  const players = members.length >= 2 ? members : allPlayers
   const idxs = players.map((p) => skillIndex(p.skill))
   const crossesBand = idxs.some((i) => i < BAND_SPLIT) && idxs.some((i) => i >= BAND_SPLIT)
   const positions = players.map(effectivePosition)

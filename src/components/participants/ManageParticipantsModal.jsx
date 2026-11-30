@@ -16,9 +16,14 @@ export function ManageParticipantsModal({ onClose }) {
   const gamesById = useAppStore((s) => s.gamesById)
   const [editingId, setEditingId] = useState(null)
   const [draft, setDraft] = useState(null)
+  const [query, setQuery] = useState('')
 
   const reservedIds = reservedPlayerIds(queueOrder, gamesById)
-  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+  const q = query.trim()
+  // The row being edited stays visible even if its (renamed) name stops matching.
+  const sorted = [...players]
+    .filter((p) => !q || p.name.includes(q) || p.id === editingId)
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
 
   const startEdit = (player) => {
     setEditingId(player.id)
@@ -56,8 +61,18 @@ export function ManageParticipantsModal({ onClose }) {
 
   return (
     <Modal title="참가자 관리" onClose={onClose} width={480}>
+      <input
+        type="search"
+        className="text-input manage-search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="이름 검색"
+        aria-label="이름 검색"
+      />
       <div className="manage-list">
-        {sorted.length === 0 && <p className="empty-hint">참가자가 없습니다.</p>}
+        {sorted.length === 0 && (
+          <p className="empty-hint">{q ? `'${q}' 이름의 참가자가 없습니다.` : '참가자가 없습니다.'}</p>
+        )}
         {sorted.map((player) => {
           const locked = player.status === '게임중' || reservedIds.has(player.id)
 

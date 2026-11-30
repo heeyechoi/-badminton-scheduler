@@ -128,3 +128,18 @@ React + Vite + Zustand 기반 배드민턴 클럽 코트/게임 스케줄러. �
 - `dev-fixtures/`는 실제 회원 이름이라 gitignore. 게임 요청도 local 모드에선 localStorage(`badminton-scheduler-local-requests`)+storage 이벤트로 탭 간 전달.
 - 참여자 화면: 관리자 화면의 참여자 링크(현재 URL 유지라 local=1이 따라감).
 - 요청함 수락 조건 (2026-12-01): 요청 인원 중 대기열 예약/휴식중인 사람이 있으면 수락 버튼 비활성 + 사유 표시, 요청은 유지. `requestBlockers`(selectors.js), `loadBuilderFromRequest`는 all-or-nothing. 게임중은 막지 않음.
+- 보류 요청 탭 (2026-12-01): 수락 불가 요청은 📥 요청함 대신 대기 목록 아래 별도 "보류 요청" 구역(있을 때만 표시, 탭 아님)에 표시, 거절만 가능. 가능해지면 요청함으로 이동 + 토스트. 배지는 수락 가능 건수만. 공용 코드 `src/components/requests/`(useGameRequests, RequestItem, RequestInboxModal).
+- 요청 조합으로 변경 (2026-12-01): 막힌 이유가 "대기열"뿐인 요청은 해당 대기 게임(대기 순서상 첫 게임) 카드 아래 `RequestSwapPrompt`로 표시. 바꾸기 수락 → `replaceQueuedGameWithRequest`: 그 대기 게임 삭제, 요청 인원이 다른 대기 게임에도 있으면 그 자리만 비움(2명 미만 남으면 삭제), 요청 조합 새 게임을 대기 맨 뒤에 추가(정렬 안 함, 4명 미만이면 모집중). 휴식중 포함 요청만 보류 요청 구역.
+- 요청 구조 개편 (2026-12-01, 위 "보류 요청"/"📥 요청함" 항목 대체): 상단 📥 요청함 삭제 → 📥 아이콘 요청 로그(`RequestLogModal`, 기록용·필터). 대기 목록 아래 "요청" 구역(요청 없어도 항상 표시)에 수락 가능/불가 구분 없이 모든 요청 표시(휴식중 포함이면 수락 비활성+사유). 대기열 인원 포함 요청만 해당 대기 게임 바로 아래 `RequestSwapPrompt`.
+- 요청 로그 데이터: `liveState/requestLog/{fromId_createdAt}` (gameRequests처럼 admin push에 포함 안 되는 별도 child). 보낼 때 outcome null로 기록, `resolveGameRequest(req, outcome)`가 요청 삭제+outcome(수락/바꾸기 수락/거절/취소) 기록, 재요청 시 이전 건 '대체'. 세션은 sessionStartedAt으로 필터. local 모드는 `badminton-scheduler-local-request-log`.
+- 선수 등급 + 자강→S (2026-12-01): 저장값은 그대로 '자강'(표시만 S, `skillCode`/`SKILL_LABELS`/`participantFacingSkill`), 새 값 '선수'는 SKILL_ORDER 맨 앞. `isEliteSkill`(자강·선수 같은 색·같은 실력 위치 0), `PRO_SKILL`/`MAX_PROS_PER_GAME=1`/`proCount` in data/skillLevels.js. BAND_SPLIT은 이제 skillIndex('E')로 계산(선수 추가로 인덱스 밀림 주의).
+  - 선수 2명 이상 금지: 추천(matching.js 후보 제외) + 스토어 가드(`_createGameFromPlayerIds`는 이제 true/false 반환, swapPlayers, swapInRosterPlayer, replaceQueuedGameWithRequest) → 토스트 '선수는 한 게임에 1명만…'.
+  - 선수는 동호인과 섞이는 게 목적이라 skill 분류/점수는 선수 제외 멤버로 계산, 교차밴드 novelty 페널티 면제. 시뮬(선수 2~5명, 6회) 위반 0, 선수 게임수 4~6.
+  - FilterBar: 세션 급수 + 실제 누군가 가진 급수 표시(기존 세션에 선수 없어도 뜸). 엑셀 'S'→자강, '선수'→선수.
+  - 여자 S·선수 색 #471c19 / bg #ece2e1 (tokens.css jagang-female).
+- 참가자 관리 팝업 이름 검색창 (2026-12-01): 편집 중인 행은 검색어와 무관하게 유지.
+- 추천 다양성 (2026-12-01): `generateSuggestions`가 같은 급수 구성(예 선수1·C1·A2) 최대 2개(`MAX_SAME_COMPOSITION`), 부족하면 나머지로 채움. 팀 격차 페널티는 `proAwareTeamGap` — 선수를 그 게임 최강 멤버 위치로 간주(선수+A vs A+A = 격차 0). 처음엔 선수 게임 팀격차/교차밴드 페널티를 통째로 면제했다가 "선수+S+E+E" 같은 강2약2가 1등으로 올라와서 되돌림 — 면제 금지.
+- 코트 통째 이동 (2026-12-01): 코트 안 선수 개별 드래그/드롭 제거(PlayerSlot은 이제 순수 표시용). 코트 카드(헤더+선수 영역)가 `court:{id}` 드래그 단위 → 다른 코트 카드에 놓으면 `moveCourtGame`(빈 코트=이동 후 원래 코트는 대기 게임 자동 배정 시도, 사용 중=맞바꿈, 중지 코트 불가). App.jsx: 코트 드래그는 pointerWithin으로 코트 카드 위에서만 성립(밖에 놓으면 취소), 코트 줄이 가로 스크롤이라 DragOverlay로 표시. 터치는 선수 영역에서만 드래그 시작(헤더 스와이프는 스크롤).
+  - 부수 효과: 명단 카드/대기열 선수를 코트 슬롯에 끌어 넣는 교체도 이제 불가.
+- 수락/보류 + 자동 성사 (2026-12-01): 거절 없앰. 요청 카드·바꾸기 안내 모두 [보류][수락]. 보류 = `holdGameRequest`가 요청에 `heldAt` 기록(관리자가 gameRequests child를 update) → 요청 목록 아래쪽에 "보류" 표시로 계속 남음, 보류된 건 바꾸기 안내 대신 목록에. `useAutoSettleRequests`(App.jsx): 요청 이후 만들어진 게임(대기/코트/완료 무관)에 요청 인원이 모두 들어가면 자동 해결 outcome '성사' + 토스트. `isSettling`으로 수락/바꾸기 수락 직후 성사로 덮어쓰기 방지. 요청 로그 상태에 보류·성사 추가.
+- 참여자 모바일 화면 (2026-12-01): 코트 영역 50dvh→38dvh(대기 넓힘), 좌석은 "이름 급수 횟수" 한 줄(줄바꿈 없음, 긴 이름은 …), 좌석 row-gap 8px(667px 높이 폰에서도 4코트 스크롤 없음). 대기 제목 모바일 15px(코트 제목과 동일, 기본 규칙보다 뒤에 둬야 적용됨). 대기열 급수 표기 버그(자강 그대로 노출) → participantFacingSkill로 S.

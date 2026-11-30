@@ -1,7 +1,10 @@
-export const SKILL_ORDER = ['자강', 'A', 'B', 'C', 'D', 'E', 'F', '비동호인']
+export const SKILL_ORDER = ['선수', '자강', 'A', 'B', 'C', 'D', 'E', 'F', '비동호인']
 
 export const SKILL_LABELS = {
-  자강: '자강',
+  선수: '선수',
+  // Shown as "S" everywhere; the stored value stays '자강' so existing player
+  // data (and a live session) keeps working without a migration.
+  자강: 'S',
   A: 'A',
   B: 'B',
   C: 'C',
@@ -28,7 +31,7 @@ export const NON_MEMBER_SKILL = '비동호인'
 // member) — participant-facing screens (미리보기/참여자 화면) show nothing in
 // its place rather than the label, so guests aren't singled out on the public board.
 export function participantFacingSkill(skill) {
-  return skill === NON_MEMBER_SKILL ? null : skill
+  return skill === NON_MEMBER_SKILL ? null : skillCode(skill)
 }
 
 // For the many admin-side spots that print a player's raw skill code directly
@@ -36,5 +39,21 @@ export function participantFacingSkill(skill) {
 // those intentionally keep every other skill's short code as-is (SKILL_LABELS
 // would balloon E/F into "E (초심)" in a badge), so only 비동호인 gets swapped.
 export function skillCode(skill) {
-  return skill === NON_MEMBER_SKILL ? SKILL_LABELS[NON_MEMBER_SKILL] : skill
+  return skill === NON_MEMBER_SKILL || skill === '자강' ? SKILL_LABELS[skill] : skill
+}
+
+// 선수: an invited (ex-)pro who joins to rally with members for fun — rated the
+// same as 자강, but never more than one per game (a 선수 pair vs members is a
+// waste for everyone). 자강 stays for strong members playing among themselves.
+export const PRO_SKILL = '선수'
+export const MAX_PROS_PER_GAME = 1
+
+/** 선수 or 자강 — the exceptional tier (same color, same skill rating). */
+export function isEliteSkill(skill) {
+  return skill === '자강' || skill === PRO_SKILL
+}
+
+/** How many 선수 are in this player list. */
+export function proCount(players) {
+  return players.filter((p) => p?.skill === PRO_SKILL).length
 }

@@ -1,12 +1,17 @@
-import { classifyAndScoreSkill, balancedTeamSplit } from './skill'
+import { classifyAndScoreSkill, balancedTeamSplit, effectivePosition } from './skill'
 import { fairnessScore, ratioBalanceScore, repeatScore, typeBalanceScore } from './fairness'
 import { deriveGameType } from './gameType'
 import { isUnavailable } from './playerStatus'
-import { NON_MEMBER_SKILL } from '../data/skillLevels'
+import { NON_MEMBER_SKILL, PRO_SKILL, MAX_PROS_PER_GAME, isEliteSkill, proCount } from '../data/skillLevels'
 
 const WINDOW_SIZE = 16
 const TOP_N_DEFAULT = 5
 const MAX_SHARED_PLAYERS = 2
+// At most this many suggestions may share the same skill line-up (e.g. 선수1·C1·A2)
+// so one composition can't crowd out the list — the operator sees a mix (e.g.
+// 선수+A·A·A and 선수+C·A·A) instead of four near-identical picks. Filled up from
+// the leftovers only if there aren't enough distinct line-ups.
+const MAX_SAME_COMPOSITION = 2
 // 비동호인 can't hold a team on their own against another 비동호인 (see
 // balancedTeamSplit in skill.js), so a game can have at most one per team —
 // more than 2 in the group of 4 makes an even split impossible, so such
@@ -83,7 +88,7 @@ function hasSaturatedTrio(group, threshold) {
 function sameSkillNoveltySupply(pool, activeGameByPlayer) {
   const bySkill = new Map()
   for (const p of pool) {
-    if (p.skill === NON_MEMBER_SKILL) continue
+    if (p.skill === NON_MEMBER_SKILL || p.skill === PRO_SKILL) continue
     if (!bySkill.has(p.skill)) bySkill.set(p.skill, [])
     bySkill.get(p.skill).push(p)
   }
@@ -179,6 +184,24 @@ function windowPool(pool, now, targetPlayerIds = []) {
  * @param {number} [options.remainingRatio] 1 = full session time left, 0 = session
  *   about to end — boosts the fairness weight as it drops toward 0.
  */
+// A 선수 is there to rally with members, so the team holding them shouldn't be
+// read as "far stronger": for the team-gap penalty only, count the 선수 as the
+// strongest member in the game. "선수+A vs A+A" then reads as even (gap 0), while
+// "선수+E vs S+E"-type games still show their real gap. The split itself (who
+// partners the 선수) is unchanged — balancedTeamSplit still pairs them with the
+// weakest player.
+function proAwareTeamGap(group, teamA, teamB, rawGap) {
+  if (proCount(group) === 0) return rawGap
+  const members = group.filter((p) => p.skill !== PRO_SKILL)
+  const top = Math.min(...members.map(effectivePosition))
+  const pos = (id) => {
+    const p = group.find((x) => x.id === id)
+    return p.skill === PRO_SKILL ? top : effectivePosition(p)
+  }
+  const sum = (ids) => ids.reduce((acc, id) => acc + pos(id), 0)
+  return Math.abs(sum(teamA) - sum(teamB))
+}
+
 export function scoreCandidate(group, pool, options = {}) {
   const { classification, skillScore } = classifyAndScoreSkill(group)
   const fairness = fairnessScore(group, pool, options.now)
@@ -222,7 +245,7 @@ export function scoreCandidate(group, pool, options = {}) {
   // skill-comparable to the men (see effectivePosition in skill.js), so this reads
   // as a legitimate 남복 game (deriveGameType agrees), not a gender mismatch.
   const isJagangWomanException =
-    men === 3 && women === 1 && group.some((p) => p.gender === '여' && p.skill === '자강')
+    men === 3 && women === 1 && group.some((p) => p.gender === '여' && isEliteSkill(p.skill))
   const isLopsidedSplit = !isJagangWomanException && ((men === 1 && women === 3) || (men === 3 && women === 1))
   if (isLopsidedSplit) {
     const poolMen = pool.filter((p) => p.gender === '남').length
@@ -242,7 +265,7 @@ export function scoreCandidate(group, pool, options = {}) {
     if (supply > 0) total *= 1 - CROSS_BAND_NOVELTY_PENALTY_MAX * supply
   }
 
-  const normalizedTeamGap = Math.min(1, teamSplitGap / TEAM_SPLIT_GAP_REFERENCE)
+  const normalizedTeamGap = Math.min(1, proAwareTeamGap(group, teamA, teamB, teamSplitGap) / TEAM_SPLIT_GAP_REFERENCE)
   total *= 1 - TEAM_SPLIT_IMBALANCE_PENALTY_MAX * normalizedTeamGap
 
   const allSameSkill = group.every((p) => p.skill === group[0].skill)
@@ -305,6 +328,7 @@ export function generateSuggestions(players, options = {}) {
       if (options.typeFilter?.length && !options.typeFilter.includes(deriveGameType(group))) return null
       const nonMemberCount = group.filter((p) => p.skill === NON_MEMBER_SKILL).length
       if (nonMemberCount > MAX_NON_MEMBERS_PER_GAME) return null
+      if (proCount(group) > MAX_PROS_PER_GAME) return null
       const score = scoreCandidate(group, pool, {
         targetPlayerIds: options.targetPlayerIds,
         activeGameByPlayer: options.activeGameByPlayer,
@@ -316,19 +340,34 @@ export function generateSuggestions(players, options = {}) {
     .filter(Boolean)
     .sort((a, b) => b.total - a.total)
 
+  const composition = (c) =>
+    c.players
+      .map((p) => p.skill)
+      .sort()
+      .join('|')
   const selected = []
-  for (const candidate of scored) {
-    const overlapsTooMuch = selected.some((chosen) => {
-      const chosenIds = new Set(chosen.players.map((p) => p.id))
-      const shared = candidate.players.filter((p) => chosenIds.has(p.id)).length
-      return shared > MAX_SHARED_PLAYERS
-    })
-    if (overlapsTooMuch) continue
-    selected.push(candidate)
-    if (selected.length >= topN) break
+  const pick = (capComposition) => {
+    for (const candidate of scored) {
+      if (selected.length >= topN) return
+      if (selected.includes(candidate)) continue
+      const overlapsTooMuch = selected.some((chosen) => {
+        const chosenIds = new Set(chosen.players.map((p) => p.id))
+        const shared = candidate.players.filter((p) => chosenIds.has(p.id)).length
+        return shared > MAX_SHARED_PLAYERS
+      })
+      if (overlapsTooMuch) continue
+      if (capComposition) {
+        const key = composition(candidate)
+        if (selected.filter((c) => composition(c) === key).length >= MAX_SAME_COMPOSITION) continue
+      }
+      selected.push(candidate)
+    }
   }
+  pick(true)
+  pick(false)
 
-  return selected
+  // Keep best-first order across both passes.
+  return selected.sort((a, b) => b.total - a.total)
 }
 
 /**

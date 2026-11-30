@@ -10,6 +10,11 @@ export function builderSlotId(index) {
   return `builder:${index}`
 }
 
+// A whole court card (its game moves/swaps with another court as a unit).
+export function courtDragId(courtId) {
+  return `court:${courtId}`
+}
+
 export function rosterId(playerId) {
   return `roster:${playerId}`
 }
@@ -21,6 +26,9 @@ export function parseDragId(id) {
   }
   if (parts.length === 2 && parts[0] === 'roster') {
     return { kind: 'roster', playerId: parts[1] }
+  }
+  if (parts.length === 2 && parts[0] === 'court') {
+    return { kind: 'court', courtId: parts[1] }
   }
   if (parts.length === 2 && parts[0] === 'builder') {
     return { kind: 'builder-slot', index: Number(parts[1]) }

@@ -8,3 +8,4 @@ export const LOCAL_MODE =
 
 export const PERSIST_KEY = LOCAL_MODE ? 'badminton-scheduler-local' : 'badminton-scheduler'
 export const LOCAL_REQUESTS_KEY = 'badminton-scheduler-local-requests'
+export const LOCAL_REQUEST_LOG_KEY = 'badminton-scheduler-local-request-log'

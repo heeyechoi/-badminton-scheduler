@@ -9,8 +9,8 @@ import { DisplayView } from './components/display/DisplayView.jsx'
 import { useAppStore } from './store/useAppStore.js'
 import { db, LIVE_STATE_PATH } from './lib/firebase.js'
 import { playCourtAssignedAnnouncement, unlockAudioOnFirstInteraction } from './lib/sound.js'
-import { LOCAL_MODE, PERSIST_KEY, LOCAL_REQUESTS_KEY } from './lib/localMode.js'
-import { readLocalRequests } from './lib/gameRequests.js'
+import { LOCAL_MODE, PERSIST_KEY, LOCAL_REQUESTS_KEY, LOCAL_REQUEST_LOG_KEY } from './lib/localMode.js'
+import { readLocalRequests, readLocalRequestLog } from './lib/gameRequests.js'
 
 // The display view runs in its own browser tab/window (e.g. dragged to a second
 // monitor), so it needs to pick up state changes made from the admin tab instead
@@ -34,6 +34,7 @@ const applyLiveState = (data) =>
     // Same omission problem: once the last request is removed the key vanishes
     // from the snapshot, so reset it explicitly or a stale request would linger.
     gameRequests: data.gameRequests ?? {},
+    requestLog: data.requestLog ?? {},
   })
 
 // Local test mode (dev server + ?local=1, see lib/localMode.js): no Firebase at
@@ -57,6 +58,7 @@ async function seedLocalFixture() {
       return v
     }
     localStorage.removeItem(LOCAL_REQUESTS_KEY)
+    localStorage.removeItem(LOCAL_REQUEST_LOG_KEY)
     applyLiveState(shift(fixture.state))
   } catch (err) {
     console.error('[local mode] could not load dev-fixtures/sunday-2026-11-29.json', err)
@@ -72,9 +74,10 @@ async function seedLocalFixture() {
 if (import.meta.env.DEV && LOCAL_MODE) {
   document.title = `[로컬 테스트] ${document.title}`
   if (!isDisplay) seedLocalFixture()
-  useAppStore.setState({ gameRequests: readLocalRequests() })
+  useAppStore.setState({ gameRequests: readLocalRequests(), requestLog: readLocalRequestLog() })
   window.addEventListener('storage', (event) => {
     if (event.key === LOCAL_REQUESTS_KEY) useAppStore.setState({ gameRequests: readLocalRequests() })
+    if (event.key === LOCAL_REQUEST_LOG_KEY) useAppStore.setState({ requestLog: readLocalRequestLog() })
   })
 } else if (isDisplay) {
   // Viewers only mirror whatever the admin last pushed, regardless of device —

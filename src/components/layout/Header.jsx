@@ -6,8 +6,8 @@ import { SettingsModal } from './SettingsModal'
 import { AnnouncementModal } from './AnnouncementModal'
 import { GameLogModal } from '../gamelog/GameLogModal'
 import { HelpModal } from './HelpModal'
-import { RequestInboxModal } from './RequestInboxModal'
-import { currentRequests } from '../../lib/gameRequests'
+import { RequestLogModal } from '../requests/RequestLogModal'
+import { useGameRequests } from '../requests/useGameRequests'
 import './Header.css'
 
 export function Header() {
@@ -19,20 +19,30 @@ export function Header() {
   const [gameLogOpen, setGameLogOpen] = useState(false)
   const [announcementOpen, setAnnouncementOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
-  const [inboxOpen, setInboxOpen] = useState(false)
-  const gameRequests = useAppStore((s) => s.gameRequests)
-  const requests = currentRequests(gameRequests, session.startedAt)
+  const [requestLogOpen, setRequestLogOpen] = useState(false)
+  const { listed: listedRequests, swappable: swapRequests } = useGameRequests()
 
-  // Toast when a request arrives while this admin screen is open (not for the
-  // ones already waiting when the page loaded).
-  const seenRequestKeys = useRef(null)
+  // Toasts while this admin screen is open (not for requests already waiting
+  // when the page loaded): a new request — pointing to where it landed — and a
+  // listed request whose players all freed up, so 수락 now works.
+  const seenRequests = useRef(null)
   useEffect(() => {
-    const keys = requests.map((r) => `${r.fromId}:${r.createdAt}`)
-    if (seenRequestKeys.current && keys.some((k) => !seenRequestKeys.current.has(k))) {
-      useAppStore.setState({ toast: '새 게임 요청이 왔어요 (📥 요청함)' })
+    const key = (r) => `${r.fromId}:${r.createdAt}`
+    const now = new Map([
+      ...listedRequests.map(({ req, blockers }) => [key(req), blockers.length ? 'blocked' : 'ok']),
+      ...swapRequests.map(({ req }) => [key(req), 'swap']),
+    ])
+    const prev = seenRequests.current
+    if (prev) {
+      const fresh = [...now].filter(([k]) => !prev.has(k))
+      const unblocked = [...now].some(([k, v]) => v === 'ok' && prev.has(k) && prev.get(k) !== 'ok')
+      if (fresh.some(([, v]) => v === 'swap'))
+        useAppStore.setState({ toast: '새 게임 요청이 왔어요 (대기 목록의 해당 게임 아래)' })
+      else if (fresh.length) useAppStore.setState({ toast: '새 게임 요청이 왔어요 (대기 아래 요청)' })
+      else if (unblocked) useAppStore.setState({ toast: '이제 수락할 수 있는 요청이 있어요 (대기 아래 요청)' })
     }
-    seenRequestKeys.current = new Set(keys)
-  }, [requests])
+    seenRequests.current = now
+  }, [listedRequests, swapRequests])
   const [copiedKind, setCopiedKind] = useState(null) // 'admin' | 'viewer' | null
   const now = useNow()
 
@@ -121,13 +131,12 @@ export function Header() {
         </button>
         <button
           type="button"
-          className="settings-btn inbox-btn"
-          onClick={() => setInboxOpen(true)}
-          aria-label={`게임 요청함${requests.length ? ` (${requests.length}건)` : ''}`}
-          title="게임 요청함"
+          className="settings-btn"
+          onClick={() => setRequestLogOpen(true)}
+          aria-label="요청 로그"
+          title="요청 로그"
         >
           📥
-          {requests.length > 0 && <span className="inbox-badge">{requests.length}</span>}
         </button>
         <button
           type="button"
@@ -160,7 +169,7 @@ export function Header() {
       {gameLogOpen && <GameLogModal onClose={() => setGameLogOpen(false)} />}
       {announcementOpen && <AnnouncementModal onClose={() => setAnnouncementOpen(false)} />}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
-      {inboxOpen && <RequestInboxModal requests={requests} onClose={() => setInboxOpen(false)} />}
+      {requestLogOpen && <RequestLogModal onClose={() => setRequestLogOpen(false)} />}
     </header>
   )
 }

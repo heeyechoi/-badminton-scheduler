@@ -1,0 +1,80 @@
+.reqlog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--space-3);
+}
+
+.reqlog-filter {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reqlog-filter.is-active {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-text-on-primary);
+}
+
+.reqlog-empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-tertiary);
+}
+
+.reqlog-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.reqlog-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13px;
+}
+
+.reqlog-time,
+.reqlog-resolved {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.reqlog-text {
+  word-break: keep-all;
+}
+
+.reqlog-outcome {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.reqlog-outcome.tone-ok {
+  color: var(--color-primary);
+}
+
+.reqlog-outcome.tone-no {
+  color: var(--color-danger);
+}
+
+.reqlog-outcome.tone-pending {
+  color: var(--color-warning);
+}
+
+.reqlog-outcome.tone-muted {
+  color: var(--color-text-tertiary);
+}

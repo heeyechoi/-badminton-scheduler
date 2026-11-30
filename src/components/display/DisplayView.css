@@ -200,14 +200,16 @@
     min-height: 0;
   }
 
-  /* Exactly two card rows fit the 50dvh pane (minus the 1px bottom border,
-     2×12px padding and one 8px gap), so 4 courts fill it with no scroll; a 5th+ court adds a row of
-     the same height and the pane scrolls. */
+  /* Courts take the top 38% (seats are single-line now, so cards can be short)
+     and the queue gets the rest. Exactly two card rows fit the pane (minus the
+     1px bottom border, 2×12px padding and one 8px gap), so 4 courts fill it with
+     no scroll; a 5th+ court adds a row of the same height and the pane scrolls. */
   .display-courts {
-    flex: 0 0 50dvh;
+    flex: 0 0 38dvh;
     overflow-y: auto;
-    grid-auto-rows: calc((50dvh - 1px - 2 * var(--space-3) - var(--space-2)) / 2);
+    grid-auto-rows: calc((38dvh - 1px - 2 * var(--space-3) - var(--space-2)) / 2);
   }
+
 
   .display-queue {
     flex: 1;
@@ -224,4 +226,13 @@
 .display-queue-empty {
   color: var(--color-text-tertiary);
   font-size: 15px;
+}
+
+/* Phone: same size as the "n코트" titles above (kept after the base rule so it
+   wins the cascade). */
+@media (max-width: 640px) {
+  .display-queue-title {
+    font-size: 15px;
+    margin-bottom: var(--space-3);
+  }
 }

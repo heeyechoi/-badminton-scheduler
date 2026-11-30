@@ -1,3 +1,4 @@
+import { isEliteSkill } from '../data/skillLevels'
 // A 자강 woman is skill-comparable to (often stronger than) a 남자 A player — see
 // effectivePosition() in skill.js, which already exempts her from the usual
 // female skill offset. So 3 men + 1 자강 woman is treated as a legitimate 남복
@@ -5,7 +6,7 @@
 function isJagangWomanWithMen(players) {
   const men = players.filter((p) => p.gender === '남').length
   const women = players.filter((p) => p.gender === '여').length
-  return men === 3 && women === 1 && players.some((p) => p.gender === '여' && p.skill === '자강')
+  return men === 3 && women === 1 && players.some((p) => p.gender === '여' && isEliteSkill(p.skill))
 }
 
 /**

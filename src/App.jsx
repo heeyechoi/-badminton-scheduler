@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
+import { DndContext, DragOverlay, PointerSensor, closestCenter, pointerWithin, useSensor, useSensors } from '@dnd-kit/core'
 import { arrayMove } from '@dnd-kit/sortable'
 import { Header } from './components/layout/Header'
 import { Landing } from './components/layout/Landing'
@@ -9,6 +9,7 @@ import { ParticipantsPanel } from './components/participants/ParticipantsPanel'
 import { ManualGameBuilder } from './components/builder/ManualGameBuilder'
 import { RecommendationPanel } from './components/recommend/RecommendationPanel'
 import { WaitingQueuePanel } from './components/queue/WaitingQueuePanel'
+import { useAutoSettleRequests } from './components/requests/useGameRequests'
 import { useAppStore } from './store/useAppStore'
 import { useIsMobile } from './hooks/useIsMobile'
 import { parseDragId } from './lib/dragIds'
@@ -34,6 +35,11 @@ export default function App() {
   const setBuilderSlotPlayer = useAppStore((s) => s.setBuilderSlotPlayer)
   const swapBuilderSlots = useAppStore((s) => s.swapBuilderSlots)
   const theme = useAppStore((s) => s.theme)
+  const courts = useAppStore((s) => s.courts)
+  const players = useAppStore((s) => s.players)
+  const moveCourtGame = useAppStore((s) => s.moveCourtGame)
+  const [draggingCourtId, setDraggingCourtId] = useState(null)
+  useAutoSettleRequests()
 
   // A small activation distance keeps plain clicks (participant selection, buttons)
   // from being swallowed as accidental zero-length drags.
@@ -65,11 +71,39 @@ export default function App() {
     return hasAdminParam ? <SetupModal /> : <Landing />
   }
 
+  // A dragged court only lands on a court card the pointer is actually over —
+  // released anywhere else (queue, roster…) it just snaps back, never swapping
+  // with whichever court happens to be "closest".
+  const collisionDetection = (args) => {
+    if (!String(args.active.id).startsWith('court:')) return closestCenter(args)
+    const droppableContainers = args.droppableContainers.filter((c) => String(c.id).startsWith('court:'))
+    return pointerWithin({ ...args, droppableContainers })
+  }
+
+  const handleDragStart = ({ active }) => {
+    const from = parseDragId(active.id)
+    setDraggingCourtId(from.kind === 'court' ? from.courtId : null)
+  }
+
+  const draggingCourt = courts.find((c) => c.id === draggingCourtId)
+  const draggingNames = draggingCourt
+    ? (() => {
+        const g = gamesById[draggingCourt.currentGameId]
+        return g ? [...g.teamA, ...g.teamB].map((id) => players.find((p) => p.id === id)?.name).filter(Boolean) : []
+      })()
+    : []
+
   const handleDragEnd = (event) => {
+    setDraggingCourtId(null)
     const { active, over } = event
     if (!over || active.id === over.id) return
     const from = parseDragId(active.id)
     const to = parseDragId(over.id)
+
+    if (from.kind === 'court' && to.kind === 'court') {
+      moveCourtGame(from.courtId, to.courtId)
+      return
+    }
 
     if (from.kind === 'queue-item' && to.kind === 'queue-item') {
       const oldIndex = queueOrder.indexOf(from.gameId)
@@ -103,7 +137,13 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={collisionDetection}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={() => setDraggingCourtId(null)}
+      >
         <Header />
         <CourtBoard />
         {isMobile ? (
@@ -143,6 +183,13 @@ export default function App() {
             </div>
           </div>
         )}
+        <DragOverlay dropAnimation={null}>
+          {draggingCourt ? (
+            <div className="court-drag-overlay">
+              {draggingCourt.number}코트<span>{draggingNames.join(' · ')}</span>
+            </div>
+          ) : null}
+        </DragOverlay>
       </DndContext>
     </div>
   )

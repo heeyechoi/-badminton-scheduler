@@ -20,7 +20,14 @@ export function FilterBar() {
     <div className="filter-bar">
       <div className="filter-bar-row">
         <div className="filter-chip-group filter-chip-group-wrap">
-          {(session.skillLevels.length > 0 ? session.skillLevels : SKILL_ORDER).map((skill) => (
+          {SKILL_ORDER.filter(
+            // Session's chosen levels, plus any level someone actually has (e.g. 선수
+            // added after a session was set up without it), in ladder order.
+            (skill) =>
+              session.skillLevels.length === 0 ||
+              session.skillLevels.includes(skill) ||
+              players.some((p) => p.skill === skill),
+          ).map((skill) => (
             <Chip key={skill} active={filters.skills.includes(skill)} onClick={() => toggleSkill(skill)}>
               {skillCode(skill)}
             </Chip>

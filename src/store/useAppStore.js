@@ -8,6 +8,7 @@ import { isUnavailable } from '../lib/playerStatus'
 import { reservedPlayerIds, requestBlockers } from './selectors'
 import { playCourtAssignedAnnouncement } from '../lib/sound'
 import { PERSIST_KEY } from '../lib/localMode'
+import { MAX_PROS_PER_GAME, proCount } from '../data/skillLevels'
 
 const initialSession = {
   courtCount: 0,
@@ -43,6 +44,10 @@ function sortQueueByReadiness(queueOrder, gamesById, players) {
   }
   return [...queueOrder.filter(isReady), ...queueOrder.filter((id) => !isReady(id))]
 }
+
+// 선수 are invited guests who rally with members — never two in one game.
+const PRO_LIMIT_TOAST = '선수는 한 게임에 1명만 들어갈 수 있어요'
+const tooManyPros = (ids, players) => proCount(ids.filter(Boolean).map((id) => players.find((p) => p.id === id))) > MAX_PROS_PER_GAME
 
 function makePlayer({ name, gender, skill, affiliation }) {
   return {
@@ -85,6 +90,8 @@ export const useAppStore = create(
       // Mirrored from liveState/gameRequests (written by participants, see
       // lib/gameRequests.js). Never persisted or pushed by admins.
       gameRequests: {},
+      // Mirrored from liveState/requestLog — every request and how it was settled.
+      requestLog: {},
       setSoundEnabled: (enabled) => set({ soundEnabled: enabled }),
       // Shown as a banner at the top of the participant/preview screen — synced
       // to viewers the same way courts/queue are (see main.jsx's push list).
@@ -241,8 +248,8 @@ export const useAppStore = create(
       // already in a queued game) is left out — returns their names so the caller
       // can tell the operator.
       // All-or-nothing: if anyone in the request is resting or already reserved
-      // in a queued game, nothing is loaded and their names come back — the inbox
-      // keeps the request so it can be accepted once they're free again.
+      // in a queued game, nothing is loaded and their names come back — the 요청 section
+      // keeps it so it can be accepted once they're free again.
       loadBuilderFromRequest: (playerIds) => {
         const { players, queueOrder, gamesById } = get()
         const blocked = requestBlockers(playerIds, players, reservedPlayerIds(queueOrder, gamesById))
@@ -256,6 +263,47 @@ export const useAppStore = create(
       },
 
       clearToast: () => set({ toast: null }),
+
+      // A game request whose only blocker is that some of its players are already
+      // booked in a queued game: replace that queued game with the requested
+      // combination, placed at the very back of the queue. The replaced game is
+      // dropped (its other players go back to the pool); if a requested player was
+      // also in a different queued game, only their seat there is opened up (a game
+      // left with fewer than 2 players is dropped too). Returns false if anyone in
+      // the request is resting or missing, or the game is no longer queued.
+      replaceQueuedGameWithRequest: (gameId, playerIds) => {
+        const { players, gamesById } = get()
+        const ids = [...new Set(playerIds)].filter((id) => players.some((p) => p.id === id)).slice(0, 4)
+        const selected = ids.map((id) => players.find((p) => p.id === id))
+        if (gamesById[gameId]?.status !== 'queued' || ids.length < 2 || selected.some((p) => p.status === '휴식중'))
+          return false
+        if (tooManyPros(ids, players)) {
+          set({ toast: PRO_LIMIT_TOAST })
+          return false
+        }
+        const game = buildGame(selected, deriveManualGameType(selected))
+        set((state) => {
+          const nextGames = { ...state.gamesById }
+          delete nextGames[gameId]
+          let order = state.queueOrder.filter((id) => id !== gameId)
+          for (const qid of order) {
+            const g = nextGames[qid]
+            if (!g || !gamePlayerIds(g).some((pid) => pid && ids.includes(pid))) continue
+            const open = (team) => team.map((pid) => (ids.includes(pid) ? null : pid))
+            const updated = { ...g, teamA: open(g.teamA), teamB: open(g.teamB) }
+            if (gamePlayerIds(updated).filter(Boolean).length < 2) {
+              delete nextGames[qid]
+              order = order.filter((id) => id !== qid)
+            } else nextGames[qid] = updated
+          }
+          nextGames[game.id] = game
+          return { gamesById: nextGames, queueOrder: [...order, game.id] }
+        })
+        // Normally no court is idle while games wait, but if one is, let it pick up.
+        get()._fillAllEmptyCourts()
+        return true
+      },
+
 
       // 2 or 3 selected players register as a "partial" queued game with open
       // seats — it can never take a court until the remaining seats are filled
@@ -278,8 +326,8 @@ export const useAppStore = create(
           })
           return
         }
-        get()._createGameFromPlayerIds(playerIds, builderType)
-        set({ builderSelection: [null, null, null, null] })
+        if (get()._createGameFromPlayerIds(playerIds, builderType))
+          set({ builderSelection: [null, null, null, null] })
       },
 
       acceptSuggestion: (suggestion) => {
@@ -306,7 +354,11 @@ export const useAppStore = create(
           selected.some((p) => !p || p.status === '휴식중' || reserved.has(p.id)) ||
           new Set(playerIds).size !== playerIds.length
         )
-          return
+          return false
+        if (tooManyPros(playerIds, players)) {
+          set({ toast: PRO_LIMIT_TOAST })
+          return false
+        }
         const game = buildGame(selected, type)
 
         // A player who is already mid-game or resting can still be pre-booked into a
@@ -343,6 +395,7 @@ export const useAppStore = create(
             }
           })
         }
+        return true
       },
 
       endGame: (courtId) => {
@@ -514,6 +567,40 @@ export const useAppStore = create(
         if (get().soundEnabled) playCourtAssignedAnnouncement(court.number, playerNames)
       },
 
+      // Drag a whole court game onto another court (e.g. the people headed for 2코트
+      // walked onto 3코트 by mistake): onto an empty court it just moves; onto a
+      // court with a game the two games trade courts. Players, timers and game
+      // records are untouched — only which court each game sits on changes.
+      moveCourtGame: (fromCourtId, toCourtId) => {
+        const { courts, gamesById } = get()
+        const from = courts.find((c) => c.id === fromCourtId)
+        const to = courts.find((c) => c.id === toCourtId)
+        if (!from || !to || from.id === to.id || from.status !== 'in-use' || to.status === 'disabled') return
+        const movingId = from.currentGameId
+        const otherId = to.status === 'in-use' ? to.currentGameId : null
+        if (!gamesById[movingId]) return
+        set((state) => ({
+          courts: state.courts.map((c) => {
+            if (c.id === to.id) return { ...c, status: 'in-use', currentGameId: movingId, justFilledAt: from.justFilledAt }
+            if (c.id === from.id)
+              return otherId
+                ? { ...c, status: 'in-use', currentGameId: otherId, justFilledAt: to.justFilledAt }
+                : { ...c, status: 'empty', currentGameId: null, justFilledAt: null }
+            return c
+          }),
+          gamesById: {
+            ...state.gamesById,
+            [movingId]: { ...state.gamesById[movingId], courtId: to.id },
+            ...(otherId ? { [otherId]: { ...state.gamesById[otherId], courtId: from.id } } : {}),
+          },
+          toast: otherId
+            ? `${from.number}코트와 ${to.number}코트 게임을 바꿨어요`
+            : `${from.number}코트 게임을 ${to.number}코트로 옮겼어요`,
+        }))
+        // The court it left may be empty now — let a waiting game take it.
+        if (!otherId) get()._tryFillCourt(from.id)
+      },
+
       setCourtDisabled: (courtId, disabled) => {
         const { courts } = get()
         const court = courts.find((c) => c.id === courtId)
@@ -607,6 +694,11 @@ export const useAppStore = create(
           updatedB = recomputeType({ ...gB, [teamKeyB]: teamBArr })
         }
 
+        if (tooManyPros(gamePlayerIds(updatedA), players) || tooManyPros(gamePlayerIds(updatedB), players)) {
+          set({ toast: PRO_LIMIT_TOAST })
+          return
+        }
+
         const toast =
           updatedA.type !== gA.type || updatedB.type !== gB.type
             ? '게임 종류가 즐겜으로 변경되었습니다'
@@ -655,6 +747,10 @@ export const useAppStore = create(
         teamArr[index] = playerId
 
         const updatedTeamState = { ...game, [teamKey]: teamArr }
+        if (tooManyPros(gamePlayerIds(updatedTeamState), players)) {
+          set({ toast: PRO_LIMIT_TOAST })
+          return
+        }
         let type = game.type
         let classification = game.classification
         if (isGameComplete(updatedTeamState)) {

@@ -17,7 +17,7 @@ export function DisplayQueueItem({ order, game, playersById }) {
               <span key={id ?? i} className={`display-queue-player ${genderColorClass(player)}`}>
                 {player.name}{' '}
                 {participantFacingSkill(player.skill) && (
-                  <span className="display-queue-player-skill">{player.skill}</span>
+                  <span className="display-queue-player-skill">{participantFacingSkill(player.skill)}</span>
                 )}
               </span>
             )

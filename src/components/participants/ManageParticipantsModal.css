@@ -110,3 +110,8 @@
 .manage-row-editing .manage-row-actions {
   justify-content: flex-end;
 }
+
+.manage-search {
+  width: 100%;
+  margin-bottom: var(--space-3);
+}

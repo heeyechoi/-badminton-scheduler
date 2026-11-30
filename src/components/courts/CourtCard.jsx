@@ -1,4 +1,6 @@
+import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { PlayerSlot } from './PlayerSlot'
+import { courtDragId } from '../../lib/dragIds'
 import { Badge } from '../common/Badge'
 import { useNow } from '../../hooks/useElapsedTimer'
 import { formatElapsed } from '../../lib/time'
@@ -20,6 +22,18 @@ export function CourtCard({ court, game, playersById }) {
   const isRecentlyFilled =
     isActive && court.justFilledAt && now - court.justFilledAt < RECENTLY_FILLED_MS
   const isOvertime = isActive && game.startedAt && now - game.startedAt > OVERTIME_MS
+
+  // The whole card is one drag unit: grab a court with a game and drop it on
+  // another court to move it there (empty) or trade courts (in use). Shown in
+  // a DragOverlay (App.jsx) since the court row scrolls and would clip it.
+  const dragId = courtDragId(court.id)
+  const { setNodeRef: setDropRef, isOver, active } = useDroppable({ id: dragId, disabled: isDisabled })
+  const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({
+    id: dragId,
+    disabled: !isActive,
+  })
+  const courtDragActive = String(active?.id ?? '').startsWith('court:')
+  const isDropTarget = isOver && courtDragActive && !isDragging
 
   const handleCancel = () => {
     if (window.confirm('이 게임을 취소할까요? 게임 횟수에 포함되지 않습니다.')) {
@@ -60,10 +74,20 @@ export function CourtCard({ court, game, playersById }) {
 
   return (
     <div
+      ref={setDropRef}
       className={`court-card ${isDisabled ? 'court-card-disabled' : ''} ${
         isRecentlyFilled ? 'court-card-recent' : ''
-      } ${isOvertime ? 'court-card-overtime' : ''}`}
+      } ${isOvertime ? 'court-card-overtime' : ''} ${isDragging ? 'court-card-dragging' : ''} ${
+        isDropTarget ? 'court-card-drop-target' : ''
+      }`}
     >
+      <div
+        ref={setDragRef}
+        {...(isActive ? listeners : {})}
+        {...(isActive ? attributes : {})}
+        className={`court-card-drag-area ${isActive ? 'is-draggable' : ''}`}
+        title={isActive ? '끌어서 다른 코트로 옮기기' : undefined}
+      >
       <div className="court-card-header">
         <div className="court-card-title-group">
           <span className="court-card-title">{court.number}코트</span>
@@ -90,14 +114,9 @@ export function CourtCard({ court, game, playersById }) {
 
       <div className="court-card-grid">
         {slots.map((slot) => (
-          <PlayerSlot
-            key={`${slot.teamKey}-${slot.index}`}
-            gameId={game?.id ?? court.id}
-            teamKey={slot.teamKey}
-            index={slot.index}
-            player={slot.id ? playersById.get(slot.id) : null}
-          />
+          <PlayerSlot key={`${slot.teamKey}-${slot.index}`} player={slot.id ? playersById.get(slot.id) : null} />
         ))}
+      </div>
       </div>
 
       <div className="court-card-footer">
