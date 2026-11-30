@@ -2,7 +2,6 @@ import { useNow } from '../../hooks/useElapsedTimer'
 import { formatElapsed } from '../../lib/time'
 import { genderColorClass } from '../../lib/genderColor'
 import { participantFacingSkill } from '../../data/skillLevels'
-import { SkillGameCount } from '../common/SkillGameCount'
 import './DisplayCourtCard.css'
 
 const RECENTLY_FILLED_MS = 20000
@@ -39,9 +38,12 @@ export function DisplayCourtCard({ court, game, playersById }) {
             return (
               <div key={id} className={`display-court-player ${genderColorClass(player)}`}>
                 <span className="display-court-player-name">{player.name}</span>
-                <span className="display-court-player-skill">
-                  <SkillGameCount skill={participantFacingSkill(player.skill)} totalGames={player.totalGames} />
-                </span>
+                {/* Level only — game counts are an operator concern, not for the public board. */}
+                {participantFacingSkill(player.skill) && (
+                  <span className="display-court-player-skill">
+                    <span className="skill-game-count-skill">{participantFacingSkill(player.skill)}</span>
+                  </span>
+                )}
               </div>
             )
           })}
