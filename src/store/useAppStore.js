@@ -18,6 +18,9 @@ const initialSession = {
   name: '',
 }
 
+// Games ended before this much play time are dropped instead of counted (see endGame).
+export const MIN_COUNTED_GAME_MS = 5 * 60 * 1000
+
 function makeCourts(count) {
   return Array.from({ length: count }, (_, i) => ({
     id: makeId(),
@@ -326,6 +329,15 @@ export const useAppStore = create(
         const game = gamesById[court.currentGameId]
         const playerIds = gamePlayerIds(game)
         const now = Date.now()
+
+        // A game shorter than MIN_COUNTED_GAME_MS wasn't a real game (wrong court,
+        // wrong players, ended by mistake) — free the court like 게임 취소 instead,
+        // so it never reaches anyone's game count, type tally, pair history or the log.
+        if (game.startedAt && now - game.startedAt < MIN_COUNTED_GAME_MS) {
+          get().cancelGame(courtId)
+          set({ toast: '5분 미만 게임은 횟수에 포함되지 않아요' })
+          return
+        }
 
         const updatedPlayers = players.map((p) => {
           if (!playerIds.includes(p.id)) return p

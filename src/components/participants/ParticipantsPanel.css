@@ -98,3 +98,78 @@
     grid-row: 1 / -1;
   }
 }
+
+/* Resting players are pulled out of the roster into their own section below it. */
+.participants-rest-section {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-border-strong);
+}
+
+.participants-rest-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-2);
+}
+
+.participants-rest-list .participant-card {
+  opacity: 0.7;
+}
+
+/* No hover on touch, and un-resting is the only thing to do with these cards —
+   keep the "휴식 해제" button visible instead of hover-only. */
+.participants-rest-list .participant-rest-btn {
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .participants-rest-section {
+    margin-top: var(--space-3);
+    padding-top: var(--space-2);
+  }
+
+  /* One row only on a phone, so the manual builder stays on screen. */
+  .participants-rest-list {
+    grid-template-rows: auto;
+  }
+}
+
+.participants-rest-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.participants-rest-toggle span {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+/* Everyone here is resting, so the "휴식중" badge is redundant — drop it. */
+.participants-rest-list .participant-status-badge.status-휴식중 {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .participants-rest-toggle:not([aria-expanded='true']) {
+    margin-bottom: 0;
+  }
+
+  /* Phone cards show the game count top-right, so park "휴식 해제" in the
+     bottom-right corner (where the status badge sat) instead of over it. */
+  .participants-rest-list .participant-rest-btn {
+    top: auto;
+    bottom: 5px;
+  }
+}

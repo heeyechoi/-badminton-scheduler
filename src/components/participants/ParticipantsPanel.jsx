@@ -8,6 +8,7 @@ import { Chip } from '../common/Chip'
 import { Toggle } from '../common/Toggle'
 import { HamburgerMenu } from '../common/HamburgerMenu'
 import { useAppStore } from '../../store/useAppStore'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import {
   filteredParticipants,
   reservedPlayerIds,
@@ -26,9 +27,17 @@ export function ParticipantsPanel() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [showImportModal, setShowImportModal] = useState(false)
   const [showManageModal, setShowManageModal] = useState(false)
+  // Phone: the rest section starts folded to one line so the manual builder
+  // stays on screen; PC/tablet always show it.
+  const isMobile = useIsMobile(640)
+  const [restOpen, setRestOpen] = useState(false)
 
   const reservedIds = reservedPlayerIds(queueOrder, gamesById)
-  const visible = filteredParticipants(players, filters, reservedIds)
+  const filtered = filteredParticipants(players, filters, reservedIds)
+  // Resting players can't be matched at all, so they live in their own section
+  // below the roster instead of taking up (dimmed) spots in it.
+  const visible = filtered.filter((p) => p.status !== '휴식중')
+  const resting = filtered.filter((p) => p.status === '휴식중')
   const liveGames = activeGameByPlayer(gamesById)
   const queuedGames = queuedGameByPlayer(queueOrder, gamesById)
 
@@ -104,14 +113,46 @@ export function ParticipantsPanel() {
             selected={builderSelection.includes(player.id)}
             reserved={reservedIds.has(player.id)}
             // 게임중이어도 아직 대기열에 예약 안 됐으면 새 대기열 게임에 넣을 수
-            // 있으므로(즉시 시작만 안 될 뿐) 원래 색상 유지. 휴식중은 대기열에도
-            // 넣을 수 없는 상태이므로 대기열 예약자와 함께 흐리게 처리.
-            dimmed={filters.hideInGame && (player.status === '휴식중' || reservedIds.has(player.id))}
+            // 있으므로(즉시 시작만 안 될 뿐) 원래 색상 유지. 대기열 예약자만 흐리게.
+            // 휴식중은 아래 별도 "휴식중" 칸으로 빠지므로 여기엔 없음.
+            dimmed={filters.hideInGame && reservedIds.has(player.id)}
             liveGame={liveGames.get(player.id)}
             queuedGame={queuedGames.get(player.id)}
           />
         ))}
       </div>
+
+      {resting.length > 0 && (
+        <div className="participants-rest-section">
+          {isMobile ? (
+            <button
+              type="button"
+              className="participants-rest-title participants-rest-toggle"
+              aria-expanded={restOpen}
+              onClick={() => setRestOpen((v) => !v)}
+            >
+              휴식중 {resting.length}명 <span aria-hidden="true">{restOpen ? '▲' : '▼'}</span>
+            </button>
+          ) : (
+            <h3 className="participants-rest-title">휴식중 {resting.length}명</h3>
+          )}
+          {(!isMobile || restOpen) && (
+            <div className="participants-list participants-rest-list">
+              {resting.map((player) => (
+                <ParticipantCard
+                  key={player.id}
+                  player={player}
+                  selected={false}
+                  reserved={reservedIds.has(player.id)}
+                  dimmed={false}
+                  liveGame={liveGames.get(player.id)}
+                  queuedGame={queuedGames.get(player.id)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {showAddModal && <AddParticipantModal onClose={() => setShowAddModal(false)} />}
       {showImportModal && <ImportParticipantsModal onClose={() => setShowImportModal(false)} />}

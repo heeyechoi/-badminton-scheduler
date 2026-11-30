@@ -2,7 +2,7 @@ import { PlayerSlot } from './PlayerSlot'
 import { Badge } from '../common/Badge'
 import { useNow } from '../../hooks/useElapsedTimer'
 import { formatElapsed } from '../../lib/time'
-import { useAppStore } from '../../store/useAppStore'
+import { useAppStore, MIN_COUNTED_GAME_MS } from '../../store/useAppStore'
 import { replayCourtAnnouncement } from '../../lib/sound'
 import './CourtCard.css'
 
@@ -25,6 +25,16 @@ export function CourtCard({ court, game, playersById }) {
     if (window.confirm('이 게임을 취소할까요? 게임 횟수에 포함되지 않습니다.')) {
       cancelGame(court.id)
     }
+  }
+
+  const handleEnd = () => {
+    const tooShort = game.startedAt && Date.now() - game.startedAt < MIN_COUNTED_GAME_MS
+    if (
+      tooShort &&
+      !window.confirm('5분이 안 된 게임이에요. 종료하면 게임 횟수와 로그에 포함되지 않습니다. 종료할까요?')
+    )
+      return
+    endGame(court.id)
   }
 
   const handleAnnounce = () => {
@@ -96,7 +106,7 @@ export function CourtCard({ court, game, playersById }) {
             <button type="button" className="court-cancel-btn" onClick={handleCancel}>
               게임 취소
             </button>
-            <button type="button" className="court-end-btn" onClick={() => endGame(court.id)}>
+            <button type="button" className="court-end-btn" onClick={handleEnd}>
               게임 종료
             </button>
           </>
