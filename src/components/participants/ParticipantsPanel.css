@@ -130,7 +130,7 @@
   }
 
   /* One row only on a phone, so the manual builder stays on screen. */
-  .participants-rest-list {
+  .participants-side-list {
     grid-template-rows: auto;
   }
 }
@@ -156,9 +156,18 @@
   color: var(--color-text-tertiary);
 }
 
-/* Everyone here is resting, so the "휴식중" badge is redundant — drop it. */
-.participants-rest-list .participant-status-badge.status-휴식중 {
+/* Everyone here is resting / playing, so that badge is redundant — drop it
+   (예약 still shows in the 게임중 section). */
+.participants-rest-list .participant-status-badge.status-휴식중,
+.participants-ingame-list .participant-status-badge.status-게임중 {
   display: none;
+}
+
+/* "휴식 해제" sits bottom-right (the badge's spot) so it never covers the name
+   or level badge on a narrow card. */
+.participants-rest-list .participant-rest-btn {
+  top: auto;
+  bottom: var(--space-2);
 }
 
 @media (max-width: 640px) {
@@ -171,5 +180,35 @@
   .participants-rest-list .participant-rest-btn {
     top: auto;
     bottom: 5px;
+  }
+}
+
+/* Phone: the folded 게임중 / 휴식중 headers share one line (keeps the manual
+   builder on screen); an opened one takes the full width with its list. */
+@media (max-width: 640px) {
+  .participants-side-sections {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-4);
+    row-gap: var(--space-2);
+    margin-top: var(--space-3);
+    padding-top: var(--space-2);
+    border-top: 1px dashed var(--color-border-strong);
+  }
+
+  .participants-side-sections:empty {
+    display: none;
+  }
+
+  .participants-side-sections .participants-rest-section {
+    flex: 1 1 40%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .participants-side-sections .participants-rest-section.is-open {
+    flex-basis: 100%;
   }
 }

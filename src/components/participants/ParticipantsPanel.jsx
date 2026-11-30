@@ -27,16 +27,19 @@ export function ParticipantsPanel() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [showImportModal, setShowImportModal] = useState(false)
   const [showManageModal, setShowManageModal] = useState(false)
-  // Phone: the rest section starts folded to one line so the manual builder
-  // stays on screen; PC/tablet always show it.
+  // Phone: the 게임중/휴식중 sections start folded to one line so the manual
+  // builder stays on screen; PC/tablet always show them.
   const isMobile = useIsMobile(640)
   const [restOpen, setRestOpen] = useState(false)
+  const [inGameOpen, setInGameOpen] = useState(false)
 
   const reservedIds = reservedPlayerIds(queueOrder, gamesById)
   const filtered = filteredParticipants(players, filters, reservedIds)
-  // Resting players can't be matched at all, so they live in their own section
-  // below the roster instead of taking up (dimmed) spots in it.
-  const visible = filtered.filter((p) => p.status !== '휴식중')
+  // Players on court right now and resting players each get their own section
+  // below the roster, so the main list is just who's free to be matched now.
+  // (게임중 people can still be picked/dragged from their section to pre-book.)
+  const visible = filtered.filter((p) => p.status !== '휴식중' && p.status !== '게임중')
+  const inGame = filtered.filter((p) => p.status === '게임중')
   const resting = filtered.filter((p) => p.status === '휴식중')
   const liveGames = activeGameByPlayer(gamesById)
   const queuedGames = queuedGameByPlayer(queueOrder, gamesById)
@@ -122,41 +125,79 @@ export function ParticipantsPanel() {
         ))}
       </div>
 
-      {resting.length > 0 && (
-        <div className="participants-rest-section">
-          {isMobile ? (
-            <button
-              type="button"
-              className="participants-rest-title participants-rest-toggle"
-              aria-expanded={restOpen}
-              onClick={() => setRestOpen((v) => !v)}
-            >
-              휴식중 {resting.length}명 <span aria-hidden="true">{restOpen ? '▲' : '▼'}</span>
-            </button>
-          ) : (
-            <h3 className="participants-rest-title">휴식중 {resting.length}명</h3>
-          )}
-          {(!isMobile || restOpen) && (
-            <div className="participants-list participants-rest-list">
-              {resting.map((player) => (
-                <ParticipantCard
-                  key={player.id}
-                  player={player}
-                  selected={false}
-                  reserved={reservedIds.has(player.id)}
-                  dimmed={false}
-                  liveGame={liveGames.get(player.id)}
-                  queuedGame={queuedGames.get(player.id)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      <div className="participants-side-sections">
+        {inGame.length > 0 && (
+          <SideSection
+            kind="ingame"
+            title={`게임중 ${inGame.length}명`}
+            isMobile={isMobile}
+            open={inGameOpen}
+            onToggle={() => setInGameOpen((v) => !v)}
+          >
+            {inGame.map((player) => (
+              <ParticipantCard
+                key={player.id}
+                player={player}
+                selected={builderSelection.includes(player.id)}
+                reserved={reservedIds.has(player.id)}
+                dimmed={filters.hideInGame && reservedIds.has(player.id)}
+                liveGame={liveGames.get(player.id)}
+                queuedGame={queuedGames.get(player.id)}
+              />
+            ))}
+          </SideSection>
+        )}
+
+        {resting.length > 0 && (
+          <SideSection
+            kind="rest"
+            title={`휴식중 ${resting.length}명`}
+            isMobile={isMobile}
+            open={restOpen}
+            onToggle={() => setRestOpen((v) => !v)}
+          >
+            {resting.map((player) => (
+              <ParticipantCard
+                key={player.id}
+                player={player}
+                selected={false}
+                reserved={reservedIds.has(player.id)}
+                dimmed={false}
+                liveGame={liveGames.get(player.id)}
+                queuedGame={queuedGames.get(player.id)}
+              />
+            ))}
+          </SideSection>
+        )}
+      </div>
 
       {showAddModal && <AddParticipantModal onClose={() => setShowAddModal(false)} />}
       {showImportModal && <ImportParticipantsModal onClose={() => setShowImportModal(false)} />}
       {showManageModal && <ManageParticipantsModal onClose={() => setShowManageModal(false)} />}
     </section>
+  )
+}
+
+// A section under the roster (게임중 / 휴식중). On a phone it starts folded to
+// one line so the manual builder stays on screen; PC/tablet always show it.
+function SideSection({ kind, title, isMobile, open, onToggle, children }) {
+  return (
+    <div className={`participants-rest-section participants-section-${kind} ${open ? 'is-open' : ''}`}>
+      {isMobile ? (
+        <button
+          type="button"
+          className="participants-rest-title participants-rest-toggle"
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          {title} <span aria-hidden="true">{open ? '▲' : '▼'}</span>
+        </button>
+      ) : (
+        <h3 className="participants-rest-title">{title}</h3>
+      )}
+      {(!isMobile || open) && (
+        <div className={`participants-list participants-side-list participants-${kind}-list`}>{children}</div>
+      )}
+    </div>
   )
 }

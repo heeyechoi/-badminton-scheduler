@@ -1,9 +1,11 @@
 import { genderColorClass } from '../../lib/genderColor'
 import { participantFacingSkill } from '../../data/skillLevels'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import './DisplayQueueItem.css'
 
 export function DisplayQueueItem({ order, game, playersById }) {
   const playerIds = [...game.teamA, ...game.teamB]
+  const isMobile = useIsMobile(640)
 
   return (
     <div className="display-queue-item">
@@ -17,7 +19,7 @@ export function DisplayQueueItem({ order, game, playersById }) {
               <span key={id ?? i} className={`display-queue-player ${genderColorClass(player)}`}>
                 {player.name}{' '}
                 {participantFacingSkill(player.skill) && (
-                  <span className="display-queue-player-skill">{participantFacingSkill(player.skill)}</span>
+                  <span className="display-queue-player-skill">{participantFacingSkill(player.skill, { short: isMobile })}</span>
                 )}
               </span>
             )

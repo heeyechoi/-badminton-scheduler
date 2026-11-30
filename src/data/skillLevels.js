@@ -30,8 +30,11 @@ export const NON_MEMBER_SKILL = '비동호인'
 // 비동호인 is only meaningful to the admin (who needs it to pair them with a
 // member) — participant-facing screens (미리보기/참여자 화면) show nothing in
 // its place rather than the label, so guests aren't singled out on the public board.
-export function participantFacingSkill(skill) {
-  return skill === NON_MEMBER_SKILL ? null : skillCode(skill)
+export function participantFacingSkill(skill, { short = false } = {}) {
+  if (skill === NON_MEMBER_SKILL) return null
+  // Phone seats are narrow — a 2-letter "선수" badge was cutting names off.
+  if (short && skill === PRO_SKILL) return '선'
+  return skillCode(skill)
 }
 
 // For the many admin-side spots that print a player's raw skill code directly

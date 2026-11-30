@@ -73,3 +73,31 @@
   font-weight: 800;
   color: inherit;
 }
+
+/* Phone: the queue cards were oversized next to the compact court cards —
+   shrink the order number, names and spacing to the same scale. */
+@media (max-width: 640px) {
+  .display-queue-item {
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-2);
+    align-items: center;
+  }
+
+  .display-queue-order {
+    font-size: 15px;
+    min-width: 16px;
+  }
+
+  .display-queue-grid {
+    row-gap: var(--space-2);
+  }
+
+  .display-queue-player {
+    font-size: 13px;
+    padding: 4px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

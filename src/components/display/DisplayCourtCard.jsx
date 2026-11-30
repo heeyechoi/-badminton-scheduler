@@ -2,12 +2,14 @@ import { useNow } from '../../hooks/useElapsedTimer'
 import { formatElapsed } from '../../lib/time'
 import { genderColorClass } from '../../lib/genderColor'
 import { participantFacingSkill } from '../../data/skillLevels'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import './DisplayCourtCard.css'
 
 const RECENTLY_FILLED_MS = 20000
 const OVERTIME_MS = 10 * 60 * 1000
 
 export function DisplayCourtCard({ court, game, playersById }) {
+  const isMobile = useIsMobile(640)
   const now = useNow()
   const isDisabled = court.status === 'disabled'
   const isActive = court.status === 'in-use' && game
@@ -41,7 +43,9 @@ export function DisplayCourtCard({ court, game, playersById }) {
                 {/* Level only — game counts are an operator concern, not for the public board. */}
                 {participantFacingSkill(player.skill) && (
                   <span className="display-court-player-skill">
-                    <span className="skill-game-count-skill">{participantFacingSkill(player.skill)}</span>
+                    <span className="skill-game-count-skill">
+                      {participantFacingSkill(player.skill, { short: isMobile })}
+                    </span>
                   </span>
                 )}
               </div>
