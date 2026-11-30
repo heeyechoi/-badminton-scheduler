@@ -5,6 +5,7 @@ import { formatCountdownKorean, formatClockTime } from '../../lib/time'
 import { SettingsModal } from './SettingsModal'
 import { AnnouncementModal } from './AnnouncementModal'
 import { GameLogModal } from '../gamelog/GameLogModal'
+import { HelpModal } from './HelpModal'
 import './Header.css'
 
 export function Header() {
@@ -15,6 +16,7 @@ export function Header() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [gameLogOpen, setGameLogOpen] = useState(false)
   const [announcementOpen, setAnnouncementOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [copiedKind, setCopiedKind] = useState(null) // 'admin' | 'viewer' | null
   const now = useNow()
 
@@ -49,7 +51,18 @@ export function Header() {
 
   return (
     <header className="app-header">
-      <div className="app-header-title">🏸 {session.name || '배드민턴 게임 스케줄러'}</div>
+      <div className="app-header-title">
+        🏸 {session.name || '배드민턴 게임 스케줄러'}
+        <button
+          type="button"
+          className="help-btn"
+          onClick={() => setHelpOpen(true)}
+          aria-label="사용방법"
+          title="사용방법"
+        >
+          i
+        </button>
+      </div>
       <div className="app-header-right">
         <div className="session-timer">
           <div className="session-timer-item session-timer-current">
@@ -120,6 +133,7 @@ export function Header() {
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       {gameLogOpen && <GameLogModal onClose={() => setGameLogOpen(false)} />}
       {announcementOpen && <AnnouncementModal onClose={() => setAnnouncementOpen(false)} />}
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
     </header>
   )
 }

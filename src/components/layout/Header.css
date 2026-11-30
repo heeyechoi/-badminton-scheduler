@@ -12,6 +12,32 @@
 .app-header-title {
   font-size: 17px;
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Circled "i" next to the title — opens the 사용방법 guide. */
+.help-btn {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-text-tertiary);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 13px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.help-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .app-header-right {
