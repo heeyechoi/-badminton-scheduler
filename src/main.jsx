@@ -9,17 +9,20 @@ import { DisplayView } from './components/display/DisplayView.jsx'
 import { useAppStore } from './store/useAppStore.js'
 import { db, LIVE_STATE_PATH } from './lib/firebase.js'
 import { playCourtAssignedAnnouncement, unlockAudioOnFirstInteraction } from './lib/sound.js'
+import { LOCAL_MODE, PERSIST_KEY, LOCAL_REQUESTS_KEY } from './lib/localMode.js'
+import { readLocalRequests } from './lib/gameRequests.js'
 
 // The display view runs in its own browser tab/window (e.g. dragged to a second
 // monitor), so it needs to pick up state changes made from the admin tab instead
 // of only loading them once at open time. This only reaches other tabs on the
 // SAME device/browser — Firebase (below) is what reaches other people's devices.
 window.addEventListener('storage', (event) => {
-  if (event.key === 'badminton-scheduler') useAppStore.persist.rehydrate()
+  if (event.key === PERSIST_KEY) useAppStore.persist.rehydrate()
 })
 
 const isDisplay = new URLSearchParams(window.location.search).get('display') === '1'
-const liveStateRef = ref(db, LIVE_STATE_PATH)
+// Creating a ref opens the Firebase connection, so local test mode never makes one.
+const liveStateRef = LOCAL_MODE ? null : ref(db, LIVE_STATE_PATH)
 
 // Realtime Database omits empty arrays from snapshot.val(). Zustand's setState
 // shallow-merges partial objects, so explicitly restore the empty queue instead
@@ -33,7 +36,47 @@ const applyLiveState = (data) =>
     gameRequests: data.gameRequests ?? {},
   })
 
-if (isDisplay) {
+// Local test mode (dev server + ?local=1, see lib/localMode.js): no Firebase at
+// all. The first open — or ?reset=1 — loads the club's 2026-11-29 (Sunday)
+// session from dev-fixtures/ (gitignored: real member names), with every
+// timestamp shifted so that snapshot's moment becomes "now": active games keep
+// their elapsed time and the session clock is still running.
+async function seedLocalFixture() {
+  const params = new URLSearchParams(window.location.search)
+  const wantsReset = params.has('reset')
+  if (!wantsReset && useAppStore.getState().players.length > 0) return
+  try {
+    const { default: fixture } = await import('../dev-fixtures/sunday-2026-11-29.json')
+    const delta = Date.now() - fixture.capturedAt
+    const lo = fixture.capturedAt - 24 * 60 * 60 * 1000
+    const hi = fixture.capturedAt + 60 * 60 * 1000
+    const shift = (v) => {
+      if (typeof v === 'number') return v >= lo && v <= hi ? v + delta : v
+      if (Array.isArray(v)) return v.map(shift)
+      if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shift(x)]))
+      return v
+    }
+    localStorage.removeItem(LOCAL_REQUESTS_KEY)
+    applyLiveState(shift(fixture.state))
+  } catch (err) {
+    console.error('[local mode] could not load dev-fixtures/sunday-2026-11-29.json', err)
+  }
+  // Drop ?reset so a reload — or the display link copied from this URL —
+  // doesn't wipe the test session again.
+  if (wantsReset) {
+    params.delete('reset')
+    window.history.replaceState(null, '', `${window.location.pathname}?${params}`)
+  }
+}
+
+if (import.meta.env.DEV && LOCAL_MODE) {
+  document.title = `[로컬 테스트] ${document.title}`
+  if (!isDisplay) seedLocalFixture()
+  useAppStore.setState({ gameRequests: readLocalRequests() })
+  window.addEventListener('storage', (event) => {
+    if (event.key === LOCAL_REQUESTS_KEY) useAppStore.setState({ gameRequests: readLocalRequests() })
+  })
+} else if (isDisplay) {
   // Viewers only mirror whatever the admin last pushed, regardless of device —
   // their one write is a game request under liveState/gameRequests (see
   // lib/gameRequests.js), never the board itself.

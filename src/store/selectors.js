@@ -169,3 +169,19 @@ export function gameLog(gamesById, byId, playerId = null) {
     })
     .sort((a, b) => b.timestamp - a.timestamp)
 }
+
+/**
+ * Why a game request can't be accepted yet: players in it who are resting or
+ * already reserved in a queued game, as [{ name, reason }]. Deleted players are
+ * simply skipped (the rest of the request can still go ahead).
+ */
+export function requestBlockers(playerIds, players, reserved) {
+  const out = []
+  for (const id of new Set(playerIds)) {
+    const p = players.find((x) => x.id === id)
+    if (!p) continue
+    if (reserved.has(id)) out.push({ name: p.name, reason: '대기열' })
+    else if (p.status === '휴식중') out.push({ name: p.name, reason: '휴식중' })
+  }
+  return out
+}

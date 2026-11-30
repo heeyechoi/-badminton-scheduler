@@ -121,3 +121,10 @@ React + Vite + Zustand 기반 배드민턴 클럽 코트/게임 스케줄러. �
 - 새 반응형 분기(모바일 탭 등)는 `useIsMobile` 훅으로 판단하고, 태블릿(900px 이하 ~ 641px)과 데스크톱 레이아웃은 건드리지 않는 것이 사용자의 명확한 요청 사항.
 - lint(`npm run lint`, oxlint)/build(`npx vite build`) 항상 클린 상태 유지, 기능 변경 후 Playwright로 실제 시나리오 검증하는 것이 이 프로젝트의 검증 관례. 순수 로직(`src/lib/*.js`)은 스크래치패드에 상대경로를 절대경로로 바꾼 복사본을 만들어 Node로 직접 실행해 검증.
 - git 커밋 시 `.github/workflows/*` 파일은 로컬 GitHub 토큰에 `workflow` 스코프가 없어서 push가 거부될 수 있음 — 이미 원격에 있는 워크플로 파일과 내용이 같으면 그냥 로컬 파일을 지우고 `git pull`로 받아오면 됨(수정해서 새로 push해야 할 땐 토큰에 `workflow` 스코프 추가 필요, 또는 GitHub 웹 UI에서 직접 수정).
+
+## 로컬 테스트 모드 (2026-12-01)
+- dev 서버에서 `?local=1`을 붙이면 Firebase에 전혀 연결하지 않음 (`src/lib/localMode.js`, prod 빌드에선 항상 꺼짐). 상태는 별도 localStorage 키 `badminton-scheduler-local`에 저장.
+- 처음 열거나 `&reset=1`이면 `dev-fixtures/sunday-2026-11-29.json`(11/29 19:43 백업, 18:30 이전 테스트 게임 제거) 로드. 시간은 "지금" 기준으로 이동시켜 진행 중 게임·세션 타이머가 이어짐.
+- `dev-fixtures/`는 실제 회원 이름이라 gitignore. 게임 요청도 local 모드에선 localStorage(`badminton-scheduler-local-requests`)+storage 이벤트로 탭 간 전달.
+- 참여자 화면: 관리자 화면의 참여자 링크(현재 URL 유지라 local=1이 따라감).
+- 요청함 수락 조건 (2026-12-01): 요청 인원 중 대기열 예약/휴식중인 사람이 있으면 수락 버튼 비활성 + 사유 표시, 요청은 유지. `requestBlockers`(selectors.js), `loadBuilderFromRequest`는 all-or-nothing. 게임중은 막지 않음.

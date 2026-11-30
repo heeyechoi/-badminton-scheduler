@@ -5,8 +5,9 @@ import { buildGame, findFreeCourt, gamePlayerIds, isGameComplete } from '../lib/
 import { classifyAndScoreSkill } from '../lib/skill'
 import { deriveGameType, deriveManualGameType } from '../lib/gameType'
 import { isUnavailable } from '../lib/playerStatus'
-import { reservedPlayerIds } from './selectors'
+import { reservedPlayerIds, requestBlockers } from './selectors'
 import { playCourtAssignedAnnouncement } from '../lib/sound'
+import { PERSIST_KEY } from '../lib/localMode'
 
 const initialSession = {
   courtCount: 0,
@@ -239,22 +240,19 @@ export const useAppStore = create(
       // the requested players. Anyone who can't be picked right now (resting, or
       // already in a queued game) is left out — returns their names so the caller
       // can tell the operator.
+      // All-or-nothing: if anyone in the request is resting or already reserved
+      // in a queued game, nothing is loaded and their names come back — the inbox
+      // keeps the request so it can be accepted once they're free again.
       loadBuilderFromRequest: (playerIds) => {
         const { players, queueOrder, gamesById } = get()
-        const reserved = reservedPlayerIds(queueOrder, gamesById)
-        const excluded = []
-        const picked = []
-        for (const id of [...new Set(playerIds)]) {
-          const p = players.find((x) => x.id === id)
-          if (!p) continue
-          if (p.status === '휴식중' || reserved.has(id) || picked.length >= 4) excluded.push(p.name)
-          else picked.push(p)
-        }
+        const blocked = requestBlockers(playerIds, players, reservedPlayerIds(queueOrder, gamesById))
+        if (blocked.length) return blocked
+        const picked = [...new Set(playerIds)].map((id) => players.find((x) => x.id === id)).filter(Boolean).slice(0, 4)
         set({
           builderSelection: [0, 1, 2, 3].map((i) => picked[i]?.id ?? null),
           builderType: deriveManualGameType(picked),
         })
-        return excluded
+        return []
       },
 
       clearToast: () => set({ toast: null }),
@@ -724,7 +722,7 @@ export const useAppStore = create(
         }),
     }),
     {
-      name: 'badminton-scheduler',
+      name: PERSIST_KEY,
       partialize: (state) => ({
         session: state.session,
         players: state.players,
