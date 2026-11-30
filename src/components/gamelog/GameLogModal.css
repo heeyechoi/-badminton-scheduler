@@ -240,3 +240,125 @@
 .gamelog-entry-player .skill-game-count-skill {
   color: inherit;
 }
+
+/* 전체보기 row pinned at the top of the name list. */
+.gamelog-all-row {
+  background: var(--color-surface-sunken);
+  border-left-color: var(--color-text);
+  font-weight: 700;
+}
+
+/* 전체보기 dashboard (above the full game list). */
+.gamelog-dash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.gamelog-dash-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .gamelog-dash-tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.gamelog-dash-tile {
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.gamelog-dash-value {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.gamelog-dash-label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.gamelog-dash-note {
+  margin: -4px 0 0;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.gamelog-dash-ranks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .gamelog-dash-ranks {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gamelog-dash-rank {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.gamelog-dash-rank h4,
+.gamelog-dash-loghead {
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gamelog-dash-loghead {
+  margin: var(--space-1) 0 0;
+}
+
+.gamelog-dash-rank ol {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.gamelog-dash-rank li button {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.gamelog-dash-rank li span {
+  margin-left: 6px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.gamelog-dash-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.gamelog-dash-rank li .gamelog-dash-skill {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-text-secondary);
+}

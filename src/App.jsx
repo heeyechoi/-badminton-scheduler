@@ -10,6 +10,7 @@ import { ManualGameBuilder } from './components/builder/ManualGameBuilder'
 import { RecommendationPanel } from './components/recommend/RecommendationPanel'
 import { WaitingQueuePanel } from './components/queue/WaitingQueuePanel'
 import { useAutoSettleRequests } from './components/requests/useGameRequests'
+import { InsightBanner } from './components/insights/InsightBanner'
 import { useAppStore } from './store/useAppStore'
 import { useIsMobile } from './hooks/useIsMobile'
 import { parseDragId } from './lib/dragIds'
@@ -145,6 +146,7 @@ export default function App() {
         onDragCancel={() => setDraggingCourtId(null)}
       >
         <Header />
+        <InsightBanner />
         <CourtBoard />
         {isMobile ? (
           <div className="app-mobile-tabs">

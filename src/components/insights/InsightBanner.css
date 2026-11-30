@@ -1,0 +1,66 @@
+/* Floating reminder card, bottom-right; stays until 확인. */
+.insight-banner {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 90;
+  width: min(420px, calc(100vw - 2 * var(--space-4)));
+  background: var(--color-surface);
+  border: 1px solid var(--color-warning);
+  border-left-width: 5px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .insight-banner {
+    right: var(--space-4);
+    bottom: var(--space-4);
+  }
+}
+
+.insight-banner-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.insight-banner-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+.insight-banner-ok {
+  border: none;
+  background: var(--color-primary);
+  color: #ffffff;
+  border-radius: var(--radius-pill);
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.insight-banner-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.insight-banner-list strong {
+  color: var(--color-warning);
+  margin-right: 4px;
+}

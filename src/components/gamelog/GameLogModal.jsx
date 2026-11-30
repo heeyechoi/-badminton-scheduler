@@ -2,16 +2,19 @@ import { useMemo, useState } from 'react'
 import { Modal } from '../common/Modal'
 import { Badge } from '../common/Badge'
 import { useAppStore } from '../../store/useAppStore'
-import { skillIndex, skillCode } from '../../data/skillLevels'
+import { skillIndex, skillCode, PRO_SKILL } from '../../data/skillLevels'
 import { genderColorClass } from '../../lib/genderColor'
 import { formatClockTime } from '../../lib/time'
-import { playersById, gameLog } from '../../store/selectors'
+import { playersById, gameLog, reservedPlayerIds } from '../../store/selectors'
+import { sessionStats, fewestGames, typeImbalance } from '../../lib/sessionInsights'
 import { SkillGameCount } from '../common/SkillGameCount'
 import './GameLogModal.css'
+import { matchesName } from '../../lib/nameSearch'
 
 export function GameLogModal({ onClose }) {
   const players = useAppStore((s) => s.players)
   const gamesById = useAppStore((s) => s.gamesById)
+  const queueOrder = useAppStore((s) => s.queueOrder)
   const deleteCompletedGame = useAppStore((s) => s.deleteCompletedGame)
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -27,7 +30,7 @@ export function GameLogModal({ onClose }) {
     [players],
   )
 
-  const filtered = sorted.filter((p) => p.name.includes(query.trim()))
+  const filtered = sorted.filter((p) => matchesName(p.name, query))
   const selected = selectedId ? byId.get(selectedId) : null
 
   const log = useMemo(
@@ -69,6 +72,13 @@ export function GameLogModal({ onClose }) {
             autoFocus
           />
           <div className="gamelog-player-list">
+            <button
+              type="button"
+              className={`gamelog-player-row gamelog-all-row ${selectedId === null ? 'is-selected' : ''}`}
+              onClick={() => setSelectedId(null)}
+            >
+              <span className="gamelog-player-name">전체보기</span>
+            </button>
             {filtered.length === 0 && <p className="empty-hint">검색 결과가 없습니다.</p>}
             {filtered.map((p) => (
               <button
@@ -105,6 +115,14 @@ export function GameLogModal({ onClose }) {
             )}
           </div>
           <div className="gamelog-entries">
+            {!selected && (
+              <SessionDashboard
+                players={players}
+                gamesById={gamesById}
+                reservedIds={reservedPlayerIds(queueOrder, gamesById)}
+                onPick={setSelectedId}
+              />
+            )}
             {log.length === 0 && <p className="empty-hint">아직 게임 기록이 없습니다.</p>}
             {log.map(({ game, players: gamePlayers, timestamp }) => (
               <div key={game.id} className="gamelog-entry">
@@ -143,5 +161,78 @@ export function GameLogModal({ onClose }) {
         </div>
       </div>
     </Modal>
+  )
+}
+
+// 전체보기: session totals + who's behind on games / off-balance on 혼복 vs
+// 남복·여복 (top 3 each). Tapping a name opens that player's log.
+function SessionDashboard({ players, gamesById, reservedIds, onPick }) {
+  const stats = sessionStats(gamesById)
+  // Resting people sit out by choice, and 선수 are invited guests who play as
+  // they like — rank only regular members who are playing.
+  const fewest = fewestGames(
+    players.filter((p) => p.status !== '휴식중' && p.skill !== PRO_SKILL),
+    reservedIds,
+    3,
+  )
+  const imbalance = typeImbalance(players, 3)
+  const tiles = [
+    ['완료 게임', stats.total],
+    ['혼복', stats.byType.혼복],
+    ['남복', stats.byType.남복],
+    ['여복', stats.byType.여복],
+    ['빡겜', stats.byClass.빡겜],
+    ['즐겜', stats.byClass.즐겜],
+  ]
+  return (
+    <div className="gamelog-dash">
+      <div className="gamelog-dash-tiles">
+        {tiles.map(([label, value]) => (
+          <div key={label} className="gamelog-dash-tile">
+            <span className="gamelog-dash-value">{value}</span>
+            <span className="gamelog-dash-label">{label}</span>
+          </div>
+        ))}
+      </div>
+      {stats.byType.즐겜 > 0 && <p className="gamelog-dash-note">기타(성별 혼합) {stats.byType.즐겜}게임 별도</p>}
+      <div className="gamelog-dash-ranks">
+        <div className="gamelog-dash-rank">
+          <h4>게임 수 적은 사람</h4>
+          <ol>
+            {fewest.map(({ player, count }) => (
+              <li key={player.id}>
+                <button type="button" onClick={() => onPick(player.id)}>
+                  {player.name}
+                </button>
+                <span className="gamelog-dash-skill">{skillCode(player.skill)}</span>
+                <span>{count}게임</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="gamelog-dash-rank">
+          <h4>혼복 / 남·여복 밸런스</h4>
+          {imbalance.length === 0 ? (
+            <p className="gamelog-dash-empty">2게임 이상 차이 나는 사람이 없어요</p>
+          ) : (
+            <ol>
+              {imbalance.map(({ player, mix, own, ownLabel, need }) => (
+                <li key={player.id}>
+                  <button type="button" onClick={() => onPick(player.id)}>
+                    {player.name}
+                  </button>
+                  <span className="gamelog-dash-skill">{skillCode(player.skill)}</span>
+                  <span>
+                    혼{mix}·{ownLabel}
+                    {own} → {need} 필요
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
+      <h4 className="gamelog-dash-loghead">전체 게임 기록</h4>
+    </div>
   )
 }

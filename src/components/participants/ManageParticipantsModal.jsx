@@ -7,6 +7,7 @@ import { SKILL_ORDER, skillCode } from '../../data/skillLevels'
 import { reservedPlayerIds } from '../../store/selectors'
 import { genderColorClass } from '../../lib/genderColor'
 import './ManageParticipantsModal.css'
+import { matchesName } from '../../lib/nameSearch'
 
 export function ManageParticipantsModal({ onClose }) {
   const players = useAppStore((s) => s.players)
@@ -22,7 +23,7 @@ export function ManageParticipantsModal({ onClose }) {
   const q = query.trim()
   // The row being edited stays visible even if its (renamed) name stops matching.
   const sorted = [...players]
-    .filter((p) => !q || p.name.includes(q) || p.id === editingId)
+    .filter((p) => !q || matchesName(p.name, q) || p.id === editingId)
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
 
   const startEdit = (player) => {

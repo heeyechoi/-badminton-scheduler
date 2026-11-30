@@ -5,6 +5,7 @@ import { useAppStore } from '../../store/useAppStore'
 import { genderColorClass } from '../../lib/genderColor'
 import { sendGameRequest, resolveGameRequest } from '../../lib/gameRequests'
 import './GameRequestModal.css'
+import { matchesName } from '../../lib/nameSearch'
 
 const MY_ID_KEY = 'badminton-my-player-id'
 const MAX_WITH = 3
@@ -27,7 +28,7 @@ function saveMyId(id) {
 
 function PlayerPicker({ players, selectedIds, onToggle, disabledIds = new Set() }) {
   const [query, setQuery] = useState('')
-  const shown = players.filter((p) => p.name.includes(query.trim()))
+  const shown = players.filter((p) => matchesName(p.name, query))
   return (
     <div className="gr-picker">
       <input
