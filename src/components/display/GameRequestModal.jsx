@@ -66,7 +66,6 @@ export function GameRequestModal({ onClose }) {
   const [withIds, setWithIds] = useState([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
-  const [sent, setSent] = useState(false)
 
   const me = myId ? byId.get(myId) : null
   const pending = me ? gameRequests?.[me.id] : null
@@ -88,8 +87,9 @@ export function GameRequestModal({ onClose }) {
     setError(null)
     try {
       await sendGameRequest({ fromId: me.id, withIds, sessionStartedAt: session.startedAt })
-      setSent(true)
-      setWithIds([])
+      // Done — close the popup; reopening it shows the pending request.
+      onClose()
+      return
     } catch {
       setError('요청을 보내지 못했어요. 잠시 후 다시 시도해주세요.')
     } finally {
@@ -100,7 +100,6 @@ export function GameRequestModal({ onClose }) {
   const withdraw = async () => {
     try {
       await resolveGameRequest(pending, '취소')
-      setSent(false)
     } catch {
       setError('요청을 취소하지 못했어요.')
     }
@@ -137,7 +136,6 @@ export function GameRequestModal({ onClose }) {
                 </button>
               </div>
             )}
-            {sent && !pendingIsCurrent && <p className="gr-done">요청이 처리됐어요.</p>}
 
             <p className="gr-step">
               누구랑 게임하고 싶어요? <span className="gr-hint">(최대 {MAX_WITH}명)</span>

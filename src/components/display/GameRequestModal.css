@@ -108,3 +108,17 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+/* Phone: keep 닫기 / 요청 보내기 on screen without scrolling the popup — the
+   name list gets a viewport-relative height (it scrolls inside) and tighter chips. */
+@media (max-width: 640px) {
+  .gr-chip-list {
+    max-height: min(200px, 26dvh);
+    gap: 5px;
+  }
+
+  .gr-chip {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
